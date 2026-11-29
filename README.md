@@ -5,3 +5,5 @@ some are marked with a minus denoting when I used to use java which is slightly 
 
 
 most usaco practice problems and calico problems are unrecoverable :C
+
+many xcamp is cf problems so just listed under there
