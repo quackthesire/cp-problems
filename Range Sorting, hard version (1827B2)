@@ -1,0 +1,93 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+struct Segtree{
+    int n;
+    vector<int>maxtree;
+    vector<int>mintree;
+    Segtree(vector<int>&array){
+        n=array.size();
+        maxtree.resize(4*n);
+        mintree.resize(4*n);
+        build(1,0,n-1,array);
+    }
+    void build(int node,int l,int r,vector<int>&array){
+        if(l==r){
+            maxtree[node]=array[l];
+            mintree[node]=array[l];
+            return;
+        }
+        int m=(l+r)/2;
+        build(node*2,l,m,array);
+        build(node*2+1,m+1,r,array);
+        maxtree[node]=max(maxtree[node*2],maxtree[node*2+1]);
+        mintree[node]=min(mintree[node*2],mintree[node*2+1]);
+    }
+    int query(int l,int r,int val){
+        return query(1,0,n-1,l,r,val);
+    }
+    int query(int node,int l,int r,int ql,int qr,int val){
+        if(qr<l||r<ql)
+            return n;
+        if(ql<=l&&r<=qr){
+            if(mintree[node]>=val)
+                return n;
+            if(l==r)
+                return l;
+        }
+        int m=(l+r)/2;
+        int left=query(node*2,l,m,ql,qr,val);
+        if(left==n)
+            return query(node*2+1,m+1,r,ql,qr,val);
+        return left;
+    }
+};
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int t;
+    cin>>t;
+    while(t--){
+        int n;
+        cin>>n;
+        vector<int>array(n);
+        for(int i=0;i<n;i++){
+            cin>>array[i];
+        }
+        stack<int>s;
+        vector<int>prev(n,-1);
+        for(int i=0;i<n;i++){
+            while(!s.empty()&&array[s.top()]<array[i]){
+                s.pop();
+            }
+            if(!s.empty())
+                prev[i]=s.top();
+            s.push(i);
+        }
+        s={};
+        vector<int>next(n,n);
+        for(int i=n-1;i>=0;i--){
+            while(!s.empty()&&array[s.top()]<array[i]){
+                s.pop();
+            }
+            if(!s.empty())
+                next[i]=s.top();
+            s.push(i);
+        }
+        Segtree segtree(array);
+        ll ans=(ll)(n+1)*n*(n-1)/6;
+        for(int i=0;i<n;i++){
+            //max(l...i)<min(i+1...r)
+            //prev larger+1 to next larger-1 (max=arr[i], [l,k] cross arr[i])
+            //prev larger+1...i (l choices all work)
+            //k HAS TO BE next larger-1
+            //next larger...next smaller after next larger-1 (r choices all work)
+            int llen=i-prev[i];
+            if(next[i]==n)
+                continue;
+            int rlen=segtree.query(next[i],n-1,array[i])-next[i];
+            ans-=(ll)llen*rlen;
+        }
+        cout<<ans<<"\n";
+    }
+}
