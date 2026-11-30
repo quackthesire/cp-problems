@@ -1,0 +1,192 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+struct Node{
+    ll a;
+    ll b;
+    map<ll,ll>alice;
+    map<ll,ll>bob;
+};
+struct Query{
+    ll start;
+    bool alice;
+    int index;
+    Query(ll start,bool alice,int index):start(start),alice(alice),index(index){}
+};
+struct AComp{
+    bool operator()(const Node&a,const Node&b)const{
+        return a.alice.size()>b.alice.size();
+    }
+};
+struct BComp{
+    bool operator()(const Node&a,const Node&b)const{
+        return a.bob.size()>b.bob.size();
+    }
+};
+map<ll,ll> update(Node&child,bool cur){
+    map<ll,ll>res;
+    map<ll,ll>curmap;
+    if(cur)
+        curmap=child.alice;
+    else
+        curmap=child.bob;
+    for(auto&[limit,add]:curmap){
+        if(limit<child.a)
+            res[limit]+=add;
+        else if(limit<=child.a+child.b)
+            res[child.a]+=add;
+        else
+            res[limit-child.b]+=add;
+    }
+    res[child.a]+=child.b;
+    return res;
+}
+void mapadd(auto&it,map<ll,ll>&temp,ll&prev1,ll&prev2,bool first,bool alice){
+    ll limit=it->first;
+    ll add=it->second;
+    //cout<<alice<<" "<<limit<<" "<<add<<" "<<prev1<<" "<<prev2<<"\n";
+    if(first){
+        ll delta=0;
+        if(alice)
+            delta=max(prev1+add,prev2)-max(prev1,prev2);
+        else
+            delta=min(prev1+add,prev2)-min(prev1,prev2);
+        if(delta!=0)
+            temp[limit]=delta;
+        prev1+=add;
+    }
+    else{
+        ll delta=0;
+        if(alice)
+            delta=max(prev1,prev2+add)-max(prev1,prev2);
+        else
+            delta=min(prev1,prev2+add)-min(prev1,prev2);
+        if(delta!=0)
+            temp[limit]=delta;
+        prev2+=add;
+    }
+    it++;
+}
+map<ll,ll> merge(map<ll,ll>&old,map<ll,ll>&cur,bool alice){
+    auto it1=old.begin();
+    auto it2=cur.begin();
+    ll prev1=0;
+    ll prev2=0;
+    map<ll,ll>temp;
+    while(it1!=old.end()||it2!=cur.end()){
+        if(it1==old.end())
+            mapadd(it2,temp,prev1,prev2,false,alice);
+        else if(it2==cur.end())
+            mapadd(it1,temp,prev1,prev2,true,alice);
+        else{
+            if(it1->first<it2->first)
+                mapadd(it1,temp,prev1,prev2,true,alice);
+            else if(it1->first>it2->first)
+                mapadd(it2,temp,prev1,prev2,false,alice);
+            else{
+                if(alice)
+                    temp[it1->first]=max(prev1+it1->second,prev2+it2->second)-max(prev1,prev2);
+                else
+                    temp[it1->first]=min(prev1+it1->second,prev2+it2->second)-min(prev1,prev2);
+                prev1+=it1->second;
+                prev2+=it2->second;
+                it1++;
+                it2++;
+            }
+        }
+    }
+    return temp;
+}
+Node solve(int u,int p,vector<vector<int>>&adj,vector<ll>&a,vector<ll>&b,vector<vector<Query>>&queries,vector<ll>&ans){
+    Node res;
+    res.a=a[u];
+    res.b=b[u];
+    vector<Node>child;
+    for(int v:adj[u]){
+        if(v==p)
+            continue;
+        child.push_back(solve(v,u,adj,a,b,queries,ans));
+    }
+    if(!child.empty()){
+        sort(child.begin(),child.end(),BComp());
+        res.alice=update(child[0],false);
+        for(int i=1;i<child.size();i++){
+            map<ll,ll>acur=update(child[i],false);
+            res.alice=merge(res.alice,acur,true);
+        }
+        sort(child.begin(),child.end(),AComp());
+        res.bob=update(child[0],true);
+        for(int i=1;i<child.size();i++){
+            map<ll,ll>bcur=update(child[i],true);
+            res.bob=merge(res.bob,bcur,false);
+        }
+        /*
+        cout<<"Node: "<<(u+1)<<"\n";
+        cout<<"Alice: "<<"\n";
+        for(auto&[limit,add]:res.alice){
+            cout<<limit<<" "<<add<<"\n";
+        }
+        cout<<"Bob: "<<"\n";
+        for(auto&[limit,add]:res.bob){
+            cout<<limit<<" "<<add<<"\n";
+        }
+        */
+    }
+    for(Query q:queries[u]){
+        ans[q.index]=q.start;
+        if(q.alice){
+            for(auto&[limit,add]:res.alice){
+                if(limit<=q.start)
+                    ans[q.index]+=add;
+                else
+                    break;
+            }
+        }
+        else{
+            for(auto&[limit,add]:res.bob){
+                if(limit<=q.start)
+                    ans[q.index]+=add;
+                else
+                    break;
+            }
+        }
+    }
+    return res;
+}
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    int q;
+    cin>>n>>q;
+    vector<ll>a(n);
+    vector<ll>b(n);
+    for(int i=1;i<n;i++){
+        cin>>a[i];
+    }
+    for(int i=1;i<n;i++){
+        cin>>b[i];
+    }
+    vector<vector<int>>adj(n);
+    for(int i=0;i<n-1;i++){
+        int u;
+        int v;
+        cin>>u>>v;
+        adj[u-1].push_back(v-1);
+        adj[v-1].push_back(u-1);
+    }
+    vector<vector<Query>>queries(n);
+    for(int i=0;i<q;i++){
+        int u;
+        ll start;
+        bool alice;
+        cin>>u>>start>>alice;
+        alice=!alice;
+        queries[u-1].push_back(Query(start,alice,i));
+    }
+    vector<ll>ans(q);
+    solve(0,-1,adj,a,b,queries,ans);
+    for(int i=0;i<q;i++){
+        cout<<ans[i]<<"\n";
+    }
+}
