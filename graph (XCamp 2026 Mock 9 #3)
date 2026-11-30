@@ -1,0 +1,113 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+struct Segtree{
+    int n;
+    vector<int>minval;
+    vector<int>minactive;//int_max=inactive
+    vector<int>count;
+    vector<int>lazy;
+    Segtree(int n):n(n){
+        minval.resize(4*n);
+        minactive.resize(4*n,INT_MAX);
+        count.resize(4*n);
+        lazy.resize(4*n);
+    }
+    void activate(int i,bool active){
+        activate(1,0,n-1,i,active);
+    }
+    void activate(int node,int l,int r,int i,bool active){
+        if(l==r){
+            if(active){
+                minactive[node]=minval[node];
+                count[node]=1;
+            }
+            else{
+                minactive[node]=INT_MAX;
+                count[node]=0;
+            }
+            return;
+        }
+        push(node);
+        int m=(l+r)/2;
+        if(i<=m)
+            activate(node*2,l,m,i,active);
+        else
+            activate(node*2+1,m+1,r,i,active);
+        pull(node);
+    }
+    void add(int l,int r,int val){
+        add(1,0,n-1,min(l,r)+1,max(l,r),val);
+    }
+    void add(int node,int l,int r,int ql,int qr,int val){
+        if(qr<l||r<ql)
+            return;
+        if(ql<=l&&r<=qr){
+            minval[node]+=val;
+            if(minactive[node]!=INT_MAX)
+                minactive[node]+=val;
+            lazy[node]+=val;
+            return;
+        }
+        push(node);
+        int m=(l+r)/2;
+        add(node*2,l,m,ql,qr,val);
+        add(node*2+1,m+1,r,ql,qr,val);
+        pull(node);
+    }
+    void push(int node){
+        if(lazy[node]==0)
+            return;
+        minval[node*2]+=lazy[node];
+        minval[node*2+1]+=lazy[node];
+        if(minactive[node*2]!=INT_MAX)
+            minactive[node*2]+=lazy[node];
+        if(minactive[node*2+1]!=INT_MAX)
+            minactive[node*2+1]+=lazy[node];
+        lazy[node*2]+=lazy[node];
+        lazy[node*2+1]+=lazy[node];
+        lazy[node]=0;
+    }
+    void pull(int node){
+        minval[node]=min(minval[node*2],minval[node*2+1]);
+        minactive[node]=min(minactive[node*2],minactive[node*2+1]);
+        if(minactive[node*2]==minactive[node*2+1])
+            count[node]=count[node*2]+count[node*2+1];
+        else if(minactive[node*2]<minactive[node*2+1])
+            count[node]=count[node*2];
+        else
+            count[node]=count[node*2+1];
+    }
+};
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    int q;
+    cin>>n>>q;
+    vector<int>array(n+2);
+    array[0]=1000001;
+    for(int i=1;i<=n;i++){
+        cin>>array[i];
+    }
+    Segtree segtree(1000001);
+    for(int i=1;i<=n;i++){
+        segtree.activate(array[i],true);
+    }
+    for(int i=0;i<=n;i++){
+        segtree.add(array[i],array[i+1],1);
+    }
+    for(int i=0;i<q;i++){
+        int x;
+        int y;
+        cin>>x>>y;
+        segtree.add(array[x-1],array[x],-1);
+        segtree.add(array[x],array[x+1],-1);
+        segtree.add(array[x-1],y,1);
+        segtree.add(y,array[x+1],1);
+        segtree.activate(array[x],false);
+        segtree.activate(y,true);
+        array[x]=y;
+        cout<<segtree.count[1]<<"\n";
+    }
+}
