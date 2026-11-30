@@ -1,0 +1,103 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    cin>>n;
+    vector<ll>array(n+1);
+    for(int i=1;i<=n;i++){
+        cin>>array[i];
+    }
+    vector<int>spf(n+1);
+    for(int i=2;i<=n;i++){
+        spf[i]=i;
+    }
+    for(int i=2;i*i<=n;i++){
+        if(spf[i]!=i)
+            continue;
+        for(int j=i*i;j<=n;j+=i){
+            if(spf[j]==j)
+                spf[j]=i;
+        }
+    }
+    vector<vector<int>>primes(n+1);
+    for(int i=1;i<=n;i++){
+        int mult=1;
+        int cur=i;
+        while(cur!=1){
+            int prime=spf[cur];
+            mult*=prime;
+            primes[i].push_back(prime);
+            while(cur%prime==0){
+                cur/=prime;
+            }
+        }
+        if(mult!=i){
+            array[mult]=max(array[mult],array[i]);
+            array[i]=-1;
+        }
+    }
+    vector<int>small;
+    for(int i=2;i<=(int)sqrt(n);i++){
+        if(spf[i]==i)
+            small.push_back(i);
+    }
+    unordered_map<int,int>index;
+    for(int i=0;i<small.size();i++){
+        index[small[i]]=i;
+    }
+    vector<ll>dp(1<<small.size(),LLONG_MIN/2);
+    dp[0]=array[1];
+    for(int i=2;i<=n;i++){
+        if(array[i]==-1)
+            continue;
+        if(primes[i][primes[i].size()-1]>(int)sqrt(n))
+            continue;
+        int bin=0;
+        for(int prime:primes[i]){
+            bin|=(1<<index[prime]);
+        }
+        for(int j=0;j<(1<<small.size());j++){
+            if((j&bin)!=0||dp[j]==LLONG_MIN/2)
+                continue;
+            dp[j|bin]=max(dp[j|bin],dp[j]+array[i]);
+        }
+    }
+    for(int i=(int)sqrt(n)+1;i<=n/2;i++){
+        if(spf[i]!=i)
+            continue;
+        vector<pair<int,ll>>vals;//bin,val
+        for(int j=1;j<=n/i;j++){
+            if(array[i*j]==-1)
+                continue;
+            int bin=0;
+            for(int prime:primes[i*j]){
+                if(prime==i)
+                    continue;
+                bin|=(1<<index[prime]);
+            }
+            vals.push_back(make_pair(bin,array[i*j]));
+        }
+        vector<ll>next=dp;
+        for(int j=0;j<(1<<small.size());j++){
+            if(dp[j]==LLONG_MIN/2)
+                continue;
+            for(auto&[bin,val]:vals){
+                if((j&bin)==0)
+                    next[j|bin]=max(next[j|bin],dp[j]+val);
+            }
+        }
+        dp=next;
+    }
+    ll ans=0;
+    for(int i=0;i<(1<<small.size());i++){
+        ans=max(ans,dp[i]);
+    }
+    for(int i=n/2+1;i<=n;i++){
+        if(spf[i]==i)
+            ans+=array[i];
+    }
+    cout<<ans;
+}
