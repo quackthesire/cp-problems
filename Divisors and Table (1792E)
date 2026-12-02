@@ -6,45 +6,78 @@ int main(){
     cin.tie(nullptr);
     int t;
     cin>>t;
+    vector<bool>work(100000,true);
+    work[1]=false;
+    for(int i=2;i*i<100000;i++){
+        if(!work[i])
+            continue;
+        for(int j=i*i;j<100000;j+=i){
+            work[j]=false;
+        }
+    }
     while(t--){
         ll n;
         ll m1;
         ll m2;
         cin>>n>>m1>>m2;
-        set<ll>fact1;
-        set<ll>fact2;
+        ll cur1=m1;
+        ll cur2=m2;
+        unordered_map<ll,ll>primes;
         for(int i=1;i<=(int)sqrt(m1);i++){
-            if(m1%i!=0)
+            if(!work[i])
                 continue;
-            fact1.insert(i);
-            fact1.insert(m1/i);
+            while(cur1%i==0){
+                primes[i]++;
+                cur1/=i;
+            }
         }
+        if(cur1!=1)
+            primes[cur1]++;
         for(int i=1;i<=(int)sqrt(m2);i++){
-            if(m2%i!=0)
+            if(!work[i])
                 continue;
-            fact2.insert(i);
-            fact2.insert(m2/i);
-        }
-        set<ll>temp;
-        for(ll i:fact1){
-            for(ll j:fact2){
-                temp.insert(i*j);
+            while(cur2%i==0){
+                primes[i]++;
+                cur2/=i;
             }
         }
-        ll ans=0;
+        if(cur2!=1)
+            primes[cur2]++;
+        vector<ll>fact;
+        fact.push_back(1);
+        for(auto&[val,count]:primes){
+            vector<ll>temp=fact;
+            for(int i=1;i<=count;i++){
+                vector<ll>mult=temp;
+                for(int j=0;j<mult.size();j++){
+                    mult[j]*=val;
+                }
+                fact.insert(fact.end(),mult.begin(),mult.end());
+                temp=mult;
+            }
+        }
+        sort(fact.begin(),fact.end());
         ll count=0;
-        vector<ll>vals(temp.begin(),temp.end());
-        for(int i=0;i<vals.size();i++){
-            auto best=upper_bound(vals.begin(),vals.end(),n)-1;
-            while(best!=vals.begin()&&(vals[i]%(*best)!=0)){
-                best--;
+        ll val=0;
+        unordered_map<ll,ll>ans;
+        for(int i=0;i<fact.size();i++){
+            if(fact[i]<=n){
+                ans[fact[i]]=fact[i];
             }
-            ll val=vals[i]/(*best);
-            if(val>n)
-                continue;
-            ans^=val;
-            count++;
+            else{
+                ans[fact[i]]=0;
+                for(auto&[val,count]:primes){
+                    if(fact[i]%val!=0)
+                        continue;
+                    ans[fact[i]]=max(ans[fact[i]],ans[fact[i]/val]);
+                }
+            }
+            //cout<<fact[i]<<" "<<ans[fact[i]]<<"\n";
+            if(ans[fact[i]]!=0&&fact[i]/ans[fact[i]]<=n){
+                count++;
+                val^=(fact[i]/ans[fact[i]]);
+            }
         }
-        cout<<count<<" "<<ans<<"\n";
+        cout<<count<<" "<<val<<"\n";
     }
 }
