@@ -1,0 +1,82 @@
+#include <bits/stdc++.h>
+#include <ext/pb_ds/priority_queue.hpp>
+using namespace std;
+using ll=long long;
+void dfs(int u,int p,vector<int>&leaves,vector<int>&parent,vector<pair<int,int>>&depth,vector<vector<int>>&adj){
+    pair<int,int>maxval={u,0};
+    for(int v:adj[u]){
+        if(v==p)
+            continue;
+        dfs(v,u,leaves,parent,depth,adj);
+        if(depth[v].second>maxval.second){
+            maxval.first=depth[v].first;
+            maxval.second=depth[v].second;
+        }
+    }
+    maxval.second++;
+    if(maxval==make_pair(u,1))
+        leaves.push_back(u);
+    parent[u]=p;
+    depth[u]=maxval;
+}
+struct Node{
+    int node;
+    int val;
+    int index;
+    Node(int node,int val,int index):node(node),val(val),index(index){}
+};
+struct Comp{
+    bool operator()(const Node&a,const Node&b){
+        return a.val>b.val;
+    }
+};
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    int k;
+    cin>>n>>k;
+    vector<vector<int>>adj(n);
+    for(int i=0;i<n-1;i++){
+        int u;
+        int v;
+        cin>>u>>v;
+        adj[u-1].push_back(v-1);
+        adj[v-1].push_back(u-1);
+    }
+    vector<int>leaves;
+    vector<int>parent(n);
+    vector<pair<int,int>>depth(n);
+    dfs(0,-1,leaves,parent,depth,adj);
+    if(k>=leaves.size()){
+        ll ans=0;
+        for(int i=leaves.size();i<=k;i++){
+            ans=max(ans,(ll)i*(n-i));
+        }
+        cout<<ans;
+        return 0;
+    }
+    ll ans=LLONG_MIN/2;
+    int count=0;
+    vector<Node>vals;
+    for(int i=0;i<n;i++){
+        vals.push_back(Node(depth[i].first,depth[i].second,i));
+    }
+    sort(vals.begin(),vals.end(),Comp());
+    int index=0;
+    vector<bool>visited(n);
+    for(int i=0;i<k;i++){
+        while(visited[vals[index].index]){
+            index++;
+        }
+        count+=vals[index].val-1;
+        int cur=vals[index].node;
+        while(cur!=-1&&!visited[cur]){
+            visited[cur]=true;
+            cur=parent[cur];
+        }
+        int blue=min(n/2,(n-count-i-1));
+        ans=max(ans,(ll)(n-blue-i-1)*(i+1-blue));
+    }
+    cout<<ans;
+}
