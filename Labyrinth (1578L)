@@ -1,0 +1,85 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+struct DSU{
+    vector<int>parent;
+    vector<int>size;
+    vector<ll>tot;
+    vector<ll>maxval;
+    DSU(vector<ll>&array){
+        parent.resize(array.size());
+        size.resize(array.size(),1);
+        tot.resize(array.size());
+        maxval.resize(array.size(),LLONG_MAX/2);
+        for(int i=0;i<array.size();i++){
+            parent[i]=i;
+            tot[i]=array[i];
+        }
+    }
+    int find(int u){
+        if(u==parent[u])
+            return u;
+        return parent[u]=find(parent[u]);
+    }
+    void merge(int u,int v,ll w){
+        u=find(u);
+        v=find(v);
+        if(u==v)
+            return;
+        if(size[u]<size[v])
+            swap(u,v);
+        ll next=max(min(maxval[u],min(w,maxval[v])+tot[u]),min(maxval[v],min(w,maxval[u])+tot[v]));
+        parent[v]=u;
+        size[u]+=size[v];
+        tot[u]+=tot[v];
+        maxval[u]=next;
+    }
+};
+struct Edge{
+    int u;
+    int v;
+    ll w;
+    Edge(int u,int v,int w):u(u),v(v),w(w){}
+};
+struct Comp{
+    bool operator()(const Edge&a,const Edge&b)const{
+        return a.w>b.w;
+    }
+};
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    int m;
+    cin>>n>>m;
+    vector<ll>array(n);
+    for(int i=0;i<n;i++){
+        cin>>array[i];
+    }
+    vector<Edge>edges;
+    for(int i=0;i<m;i++){
+        int u;
+        int v;
+        ll w;
+        cin>>u>>v>>w;
+        edges.push_back(Edge(u-1,v-1,w));
+    }
+    sort(edges.begin(),edges.end(),Comp());
+    DSU dsu(array);
+    for(int i=0;i<m;i++){
+        dsu.merge(edges[i].u,edges[i].v,edges[i].w);
+    }
+    bool work=true;
+    int root=dsu.find(0);
+    for(int i=1;i<n;i++){
+        if(dsu.find(i)!=root){
+            work=false;
+            break;
+        }
+    }
+    ll ans=dsu.maxval[root]-dsu.tot[root];
+    if(!work||ans<=0)
+        cout<<-1;
+    else
+        cout<<ans;
+}
