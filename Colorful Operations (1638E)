@@ -1,0 +1,158 @@
+/*
+array vals: sum[i]=query value of i, colour[i]=colour of i
+colours: tot[i]=tot added to colour of i
+
+change colour: sum[i]+=tot[old]-tot[new], colour[i]=new
+add val: tot[i]+=val
+query: output sum[i]+tot[colour[i]]
+*/
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+struct Node{
+    int l;
+    int r;
+    int c;
+    Node(int l,int r,int c):l(l),r(r),c(c){}
+    bool operator<(const Node&other)const{
+        return l<other.l;
+    }
+};
+struct Segtree{
+    int n;
+    vector<ll>sum;
+    vector<int>colour;
+    vector<ll>lazysum;
+    vector<int>lazycolour;
+    Segtree(int n):n(n){
+        sum.resize(4*n);
+        colour.resize(4*n);
+        lazysum.resize(4*n);
+        lazycolour.resize(4*n,-1);
+    }
+    void add(int l,int r,ll val){
+        add(1,0,n-1,l,r,val);
+    }
+    void add(int node,int l,int r,int ql,int qr,ll val){
+        if(qr<l||r<ql)
+            return;
+        if(ql<=l&&r<=qr){
+            sum[node]+=val*(r-l+1);
+            lazysum[node]+=val;
+            return;
+        }
+        push(node,l,r);
+        int m=(l+r)/2;
+        add(node*2,l,m,ql,qr,val);
+        add(node*2+1,m+1,r,ql,qr,val);
+        sum[node]=sum[node*2]+sum[node*2+1];
+    }
+    void change(int l,int r,int c){
+        change(1,0,n-1,l,r,c);
+    }
+    void change(int node,int l,int r,int ql,int qr,int c){
+        if(qr<l||r<ql)
+            return;
+        if(ql<=l&&r<=qr){
+            colour[node]=c;
+            lazycolour[node]=c;
+            return;
+        }
+        push(node,l,r);
+        int m=(l+r)/2;
+        change(node*2,l,m,ql,qr,c);
+        change(node*2+1,m+1,r,ql,qr,c);
+    }
+    pair<ll,int> query(int i){
+        return query(1,0,n-1,i);
+    }
+    pair<ll,int> query(int node,int l,int r,int i){
+        if(l==r)
+            return make_pair(sum[node],colour[node]);
+        push(node,l,r);
+        int m=(l+r)/2;
+        if(i<=m)
+            return query(node*2,l,m,i);
+        return query(node*2+1,m+1,r,i);
+    }
+    void push(int node,int l,int r){
+        if(lazysum[node]==0&&lazycolour[node]==-1)
+            return;
+        int m=(l+r)/2;
+        sum[node*2]+=lazysum[node]*(m-l+1);
+        sum[node*2+1]+=lazysum[node]*(r-m);
+        lazysum[node*2]+=lazysum[node];
+        lazysum[node*2+1]+=lazysum[node];
+        lazysum[node]=0;
+        if(lazycolour[node]==-1)
+            return;
+        colour[node*2]=lazycolour[node];
+        colour[node*2+1]=lazycolour[node];
+        lazycolour[node*2]=lazycolour[node];
+        lazycolour[node*2+1]=lazycolour[node];
+        lazycolour[node]=-1;
+    }
+};
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    int q;
+    cin>>n>>q;
+    set<Node>segs;
+    segs.insert(Node(0,n-1,0));
+    vector<ll>tot(n);
+    Segtree segtree(n);
+    for(int i=0;i<q;i++){
+        string t;
+        cin>>t;
+        if(t=="Color"){
+            int l;
+            int r;
+            int c;
+            cin>>l>>r>>c;
+            l--;
+            r--;
+            c--;
+            segtree.add(l,r,-tot[c]);
+            auto it=segs.upper_bound(Node(l,0,0));
+            it--;
+            Node left=Node(-1,-1,-1);
+            Node right=Node(-1,-1,-1);
+            if((it->l)!=l)
+                left=Node(it->l,l-1,it->c);
+            segtree.add(l,min(r,it->r),tot[it->c]);
+            while((it->r)<r){
+                it=segs.erase(it);
+                if(it==segs.end())
+                    break;
+                segtree.add(it->l,min(r,it->r),tot[it->c]);
+            }
+            if(it!=segs.end()){
+                if((it->r)>r)
+                    right=Node(r+1,it->r,it->c);
+                segs.erase(it);
+            }
+            if(left.l!=-1)
+                segs.insert(left);
+            if(right.l!=-1)
+                segs.insert(right);
+            segs.insert(Node(l,r,c));
+            segtree.change(l,r,c);
+        }
+        if(t=="Add"){
+            int c;
+            ll x;
+            cin>>c>>x;
+            c--;
+            tot[c]+=x;
+        }
+        if(t=="Query"){
+            int x;
+            cin>>x;
+            x--;
+            pair<ll,int>val=segtree.query(x);
+            cout<<val.first+tot[val.second]<<"\n";
+        }
+    }
+}
