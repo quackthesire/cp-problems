@@ -1,0 +1,54 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+struct Node{
+    double x;
+    double y;
+    double z;
+    Node(double x,double y,double z):x(x),y(y),z(z){}
+};
+const vector<int>dx={1,-1,1,-1};
+const vector<int>dy={1,1,-1,-1};
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    cin>>n;
+    vector<Node>array;
+    for(int i=0;i<n;i++){
+        double x;
+        double y;
+        double z;
+        cin>>x>>y>>z;
+        array.push_back(Node(x,y,z));
+    }
+    double l=0;
+    double r=2000000;
+    for(int i=0;i<100&&l<=r;i++){
+        double m=(l+r)/2;
+        bool work=false;
+        for(int j=0;j<4;j++){
+            vector<double>plus(n);
+            vector<double>minus(n);
+            for(int k=0;k<n;k++){
+                plus[k]=dx[j]*array[k].x+dy[j]*array[k].y-m*array[k].z;
+                minus[k]=-dx[j]*array[k].x-dy[j]*array[k].y-m*array[k].z;
+            }
+            double plusmax=plus[0];
+            double minusmax=minus[0];
+            for(int k=1;k<n;k++){
+                plusmax=max(plusmax,plus[k]);
+                minusmax=max(minusmax,minus[k]);
+            }
+            if(plusmax+minusmax>=0){
+                work=true;
+                break;
+            }
+        }
+        if(work)
+            l=m;
+        else
+            r=m;
+    }
+    cout<<fixed<<setprecision(10)<<l;
+}
