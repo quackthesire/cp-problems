@@ -1,0 +1,83 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+void dfs(int u,int p,int cursign,ll curval,vector<int>&sign,vector<ll>&val,vector<vector<pair<int,ll>>>&adj){
+    sign[u]=cursign;
+    val[u]=curval;
+    for(pair<int,ll>v:adj[u]){
+        if(v.first==p)
+            continue;
+        dfs(v.first,u,-cursign,curval+v.second*cursign,sign,val,adj);
+    }
+}
+struct Comp{
+    bool operator()(const pair<ll,map<ll,ll>>&a,const pair<ll,map<ll,ll>>&b)const{
+        return a.second.size()>b.second.size();
+    }
+};
+pair<ll,map<ll,ll>>solve(int u,int p,vector<int>&sign,vector<ll>&val,vector<vector<pair<int,ll>>>&adj){
+    vector<pair<ll,map<ll,ll>>>childs;
+    for(pair<int,ll>v:adj[u]){
+        if(v.first==p)
+            continue;
+        childs.push_back(solve(v.first,u,sign,val,adj));
+    }
+    if(childs.size()==0)
+        return make_pair(0LL,map<ll,ll>{{val[u],1}});
+    for(int i=0;i<childs.size();i++){
+        map<ll,ll>&vals=childs[i].second;
+        if(vals.empty())
+            continue;
+        if(sign[u]==1){
+            auto it=vals.begin();
+            while(it->first<val[u]){
+                it=vals.erase(it);
+                if(vals.size()==0)
+                    break;
+            }
+        }
+        else{
+            auto it=vals.end();
+            it=prev(it);
+            while(it->first>val[u]){
+                it=vals.erase(it);
+                if(vals.size()==0)
+                    break;
+                it=prev(it);
+            }
+        }
+    }
+    sort(childs.begin(),childs.end(),Comp());
+    map<ll,ll>&vals=childs[0].second;
+    for(int i=1;i<childs.size();i++){
+        childs[0].first+=childs[i].first;
+        for(auto&[key,value]:childs[i].second){
+            childs[0].first+=vals[key]*value;
+            vals[key]+=value;
+        }
+    }
+    childs[0].first+=vals[val[u]];
+    vals[val[u]]++;
+    return move(childs[0]);
+}
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    cin>>n;
+    vector<vector<pair<int,ll>>>adj(n);
+    for(int i=0;i<n-1;i++){
+        int u;
+        int v;
+        ll w;
+        cin>>u>>v>>w;
+        u--;
+        v--;
+        adj[u].push_back(make_pair(v,w));
+        adj[v].push_back(make_pair(u,w));
+    }
+    vector<int>sign(n);
+    vector<ll>val(n);
+    dfs(0,-1,1,0,sign,val,adj);
+    cout<<solve(0,-1,sign,val,adj).first;
+}
