@@ -1,0 +1,59 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+const ll MOD=998244353;
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    int l;
+    cin>>n>>l;
+    vector<int>array(n);
+    for(int i=0;i<n;i++){
+        cin>>array[i];
+    }
+    sort(array.begin(),array.end());
+    vector<int>cur;
+    vector<vector<int>>comps;
+    for(int i=0;i<n;i++){
+        if(i!=0&&array[i]-array[i-1]>=l){
+            comps.push_back(cur);
+            cur.clear();
+        }
+        cur.push_back(array[i]);
+    }
+    comps.push_back(cur);
+    ll ans=1;
+    for(vector<int>comp:comps){
+        int size=comp.size();
+        if(size==1)
+            continue;
+        vector<ll>dp(size);
+        vector<ll>pre(size);
+        vector<ll>prepre(size);
+        dp[0]=1;
+        pre[0]=1;
+        prepre[0]=1;
+        for(int i=1;i<size;i++){
+            int lower=lower_bound(comp.begin(),comp.begin()+i,comp[i]-l)-comp.begin();
+            int upper=upper_bound(comp.begin(),comp.begin()+i,comp[i]-l)-comp.begin();
+            //under[i]=upper...i-1(over[j]+under[j])
+            //over[i]=lower...i-1(over[j]+under[j]-lower...j-1(over[j]+under[j]))
+            ll uppersum=pre[i-1]-(upper==0?0:pre[upper-1]);
+            ll lowersum=pre[i-1]-(lower==0?0:pre[lower-1]);
+            if(i>=2)
+                lowersum-=prepre[i-2]-(lower==0?0:prepre[lower-1])-(lower==0?0:pre[lower-1]*(i-lower-1));
+            uppersum%=MOD;
+            lowersum%=MOD;
+            if(uppersum<0)
+                uppersum+=MOD;
+            if(lowersum<0)
+                lowersum+=MOD;
+            dp[i]=(lowersum+uppersum)%MOD;
+            pre[i]=(dp[i]+pre[i-1])%MOD;
+            prepre[i]=(pre[i]+prepre[i-1])%MOD;
+        }
+        ans=(ans*dp[size-1])%MOD;
+    }
+    cout<<ans<<"\n";
+}
