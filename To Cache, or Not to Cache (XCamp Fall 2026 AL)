@@ -1,0 +1,37 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int t;
+    cin>>t;
+    while(t--){
+        int n;
+        int m;
+        ll a;
+        ll b;
+        ll c;
+        cin>>n>>m>>a>>b>>c;
+        vector<vector<ll>>vals(m+1,vector<ll>(m+1,LLONG_MAX/2));//first i, second j
+        vector<ll>minval(m+1,LLONG_MAX/2);
+        vals[0][0]=0;
+        minval[0]=0;
+        for(int i=0;i<n;i++){
+            int val;
+            cin>>val;
+            minval[val]=LLONG_MAX/2;
+            for(int j=0;j<=m;j++){
+                if(val==j)
+                    continue;
+                vals[val][j]=min({minval[j]+c-a,vals[j][val]+b-a,vals[val][j]+b-a,vals[val][j]});
+                minval[val]=min(minval[val],vals[val][j]);
+            }
+        }
+        ll ans=LLONG_MAX/2;
+        for(int i=0;i<=m;i++){
+            ans=min(ans,minval[i]);
+        }
+        cout<<ans+a*n<<"\n";
+    }
+}
