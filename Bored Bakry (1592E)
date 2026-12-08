@@ -1,0 +1,54 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    cin>>n;
+    vector<vector<int>>array(n+1,vector<int>(20));
+    vector<vector<int>>pref(n+1,vector<int>(20));
+    for(int i=1;i<=n;i++){
+        int val;
+        cin>>val;
+        for(int j=0;j<20;j++){
+            array[i][j]=(val&(1<<j))!=0;
+            pref[i][j]=array[i][j]+pref[i-1][j];
+        }
+    }
+    for(int i=1;i<=n;i++){
+        for(int j=0;j<20;j++){
+            pref[i][j]%=2;
+        }
+    }
+    int ans=0;
+    vector<int>vals(n+1);
+    for(int i=19;i>=0;i--){
+        int start=0;
+        vector<int>odd(1<<20,-1);
+        vector<int>even(1<<20,-1);
+        even[0]=0;
+        for(int j=1;j<=n;j++){
+            if(array[j][i]==0)
+                start=j;
+            if(j%2==1){
+                if(odd[vals[j]]>=start)
+                    ans=max(ans,j-odd[vals[j]]);
+                else
+                    odd[vals[j]]=j;
+            }
+            else{
+                if(even[vals[j]]>=start)
+                    ans=max(ans,j-even[vals[j]]);
+                else
+                    even[vals[j]]=j;
+            }
+            //cout<<i<<" "<<j<<" "<<vals[j]<<"\n";
+        }
+        for(int j=1;j<=n;j++){
+            vals[j]*=2;
+            vals[j]+=pref[j][i];
+        }
+    }
+    cout<<ans;
+}
