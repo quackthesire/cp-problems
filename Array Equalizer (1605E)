@@ -1,0 +1,98 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    cin>>n;
+    vector<int>spf(n+1);
+    for(int i=1;i<=n;i++){
+        spf[i]=i;
+    }
+    for(int i=2;i*i<=n;i++){
+        if(spf[i]!=i)
+            continue;
+        for(int j=i*i;j<=n;j+=i){
+            if(spf[j]==j)
+                spf[j]=i;
+        }
+    }
+    vector<int>a(n+1);
+    vector<int>b(n+1);
+    for(int i=1;i<=n;i++){
+        cin>>a[i];
+    }
+    for(int i=1;i<=n;i++){
+        cin>>b[i];
+    }
+    vector<pair<ll,ll>>array(n+1);
+    array[1]=make_pair(1,-a[1]);
+    for(int i=2;i<=n;i++){
+        array[i]=make_pair(0,b[i]-a[i]);
+    }
+    for(int i=2;i<=n;i++){
+        int cur=i;
+        vector<int>primes;
+        while(cur!=1){
+            primes.push_back(spf[cur]);
+            cur/=spf[cur];
+        }
+        vector<int>factors;
+        factors.push_back(1);
+        for(int j=0;j<primes.size();j++){
+            int size=factors.size();
+            for(int k=0;k<size;k++){
+                factors.push_back(factors[k]*primes[j]);
+            }
+        }
+        set<int>visited;
+        for(int j=0;j<factors.size()-1;j++){
+            if(visited.contains(factors[j]))
+                continue;
+            array[i].first-=array[factors[j]].first;
+            array[i].second-=array[factors[j]].second;
+            visited.insert(factors[j]);
+        }
+    }
+    pair<ll,ll>tot;
+    vector<pair<int,pair<ll,ll>>>vals;
+    for(int i=1;i<=n;i++){
+        if(array[i].second>=0){
+            tot.first+=array[i].first;
+            tot.second+=array[i].second;
+            if(array[i].first<0)
+                vals.push_back(make_pair((int)ceil(-1.0*array[i].second/array[i].first),make_pair(-2*array[i].first,-2*array[i].second)));
+        }
+        else{
+            tot.first-=array[i].first;
+            tot.second-=array[i].second;
+            if(array[i].first>0)
+                vals.push_back(make_pair((int)ceil(-1.0*array[i].second/array[i].first),make_pair(2*array[i].first,2*array[i].second)));
+        }
+        //cout<<i<<" "<<array[i].first<<" "<<array[i].second<<"\n";
+    }
+    //cout<<tot.first<<" "<<tot.second<<"\n";
+    sort(vals.begin(),vals.end());
+    int q;
+    cin>>q;
+    vector<ll>ans(q);
+    vector<pair<int,int>>query(q);
+    for(int i=0;i<q;i++){
+        cin>>query[i].first;
+        query[i].second=i;
+    }
+    sort(query.begin(),query.end());
+    int pos=0;
+    for(int i=0;i<q;i++){
+        while(pos!=vals.size()&&query[i].first>=vals[pos].first){
+            tot.first+=vals[pos].second.first;
+            tot.second+=vals[pos].second.second;
+            pos++;
+        }
+        ans[query[i].second]=tot.first*query[i].first+tot.second;
+    }
+    for(int i=0;i<q;i++){
+        cout<<ans[i]<<"\n";
+    }
+}
