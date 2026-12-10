@@ -1,0 +1,74 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+pair<int,int> dfs(int u,int p,int cur,vector<int>&parent,vector<pair<int,int>>&vals,vector<int>&depth,vector<vector<int>>&adj){
+    depth[u]=cur;
+    parent[u]=p;
+    vector<int>depths;
+    depths.push_back(cur);
+    for(int v:adj[u]){
+        if(v==p)
+            continue;
+        depths.push_back(dfs(v,u,cur+1,parent,vals,depth,adj).first);
+    }
+    sort(depths.rbegin(),depths.rend());
+    vals[u].first=depths[0];
+    if(depths.size()!=1)
+        vals[u].second=depths[1];
+    else
+        vals[u].second=INT_MIN;
+    return vals[u];
+}
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int t;
+    cin>>t;
+    while(t--){
+        int n;
+        cin>>n;
+        vector<vector<int>>adj(n);
+        for(int i=0;i<n-1;i++){
+            int u;
+            int v;
+            cin>>u>>v;
+            adj[u-1].push_back(v-1);
+            adj[v-1].push_back(u-1);
+        }
+        vector<int>parent(n);
+        vector<pair<int,int>>vals(n);
+        vector<int>depth(n);
+        dfs(0,-1,0,parent,vals,depth,adj);
+        int best=0;
+        for(int i=0;i<n;i++){
+            if(depth[i]>depth[best])
+                best=i;
+        }
+        vector<int>path;
+        path.push_back(best);
+        while(path[path.size()-1]!=0){
+            path.push_back(parent[path[path.size()-1]]);
+        }
+        reverse(path.begin(),path.end());
+        vector<int>maxval(depth[best]+1);
+        maxval[depth[best]]=n;
+        for(int i=depth[best]-1;i>=0;i--){
+            int out=INT_MIN;
+            for(int j=0;j<path.size();j++){
+                maxval[i]=max(maxval[i],i-max(depth[best]-j,out));
+                if(out!=INT_MIN)
+                    out++;
+                if(vals[path[j]].second>i)
+                    out=max(out,vals[path[j]].second-depth[path[j]]+1);
+            }
+        }
+        int pos=0;
+        for(int i=1;i<=n;i++){
+            while(pos!=depth[best]&&i>maxval[pos]){
+                pos++;
+            }
+            cout<<pos<<" ";
+        }
+        cout<<"\n";
+    }
+}
