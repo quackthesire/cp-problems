@@ -1,0 +1,36 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    ll k;
+    cin>>n>>k;
+    ll count=0;
+    ll val=0;
+    vector<ll>array(n);
+    for(int i=0;i<n;i++){
+        cin>>array[i];
+        if(array[i]==0)
+            count++;
+        val-=array[i];
+    }
+    if(count*k<abs(val)){
+        cout<<-1;
+        return 0;
+    }
+    ll ans=0;
+    for(int i=0;i<n;i++){
+        ll curcount=0;
+        ll curval=0;
+        for(int j=0;j<n;j++){
+            if(array[(i+j)%n]==0)
+                curcount++;
+            curval+=array[(i+j)%n];
+            ll extra=min(curcount*k,val+(count-curcount)*k);
+            ans=max(ans,curval+extra);
+        }
+    }
+    cout<<ans+1;
+}
