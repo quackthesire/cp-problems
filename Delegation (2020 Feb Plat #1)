@@ -1,0 +1,94 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+bool canpair(int i,int k,vector<int>&array){
+    int l=0;
+    int r=array.size()-1;
+    if(l==i)
+        l++;
+    if(r==i)
+        r--;
+    while(l<=r){
+        if(array[l]+array[r]<k)
+            return false;
+        l++;
+        r--;
+        if(l==i)
+            l++;
+        if(r==i)
+            r--;
+    }
+    return true;
+}
+int solve(int u,int p,int k,vector<vector<int>>&adj){
+    vector<int>child;
+    for(int v:adj[u]){
+        if(v==p)
+            continue;
+        child.push_back(solve(v,u,k,adj)+1);
+        if(child[child.size()-1]==0)
+            return -1;
+    }
+    sort(child.begin(),child.end());
+    int n=child.size();
+    if(n%2==1){
+        int l=0;
+        int r=n-1;
+        int ans=-1;
+        while(l<=r){
+            int m=(l+r)/2;
+            if(canpair(m,k,child)){
+                l=m+1;
+                ans=child[m];
+            }
+            else
+                r=m-1;
+        }
+        return ans;
+    }
+    if(n!=0&&!canpair(-1,k,child))
+        return -1;
+    if(n==0||u==0||child[n-1]<k)
+        return 0;
+    child.pop_back();
+    int l=0;
+    int r=n-2;
+    int ans=0;
+    while(l<=r){
+        int m=(l+r)/2;
+        if(canpair(m,k,child)){
+            l=m+1;
+            ans=child[m];
+        }
+        else
+            r=m-1;
+    }
+    return ans;
+}
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    freopen("deleg.in","r",stdin);
+    freopen("deleg.out","w",stdout);
+    int n;
+    cin>>n;
+    vector<vector<int>>adj(n);
+    for(int i=0;i<n-1;i++){
+        int u;
+        int v;
+        cin>>u>>v;
+        adj[u-1].push_back(v-1);
+        adj[v-1].push_back(u-1);
+    }
+    int l=1;
+    int r=n-1;
+    while(l<=r){
+        int m=(l+r)/2;
+        int res=solve(0,-1,m,adj);
+        if(res==0||res>=m)
+            l=m+1;
+        else
+            r=m-1;
+    }
+    cout<<r;
+}
