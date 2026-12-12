@@ -1,0 +1,118 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+const ll MOD=1000000007;
+vector<pair<int,int>>bfs(vector<vector<int>>&adj){
+    vector<pair<int,int>>dist(adj.size(),make_pair(INT_MAX/2,INT_MAX/2));
+    dist[0].second=0;
+    queue<int>q;
+    q.push(0);
+    while(!q.empty()){
+        int u=q.front();
+        q.pop();
+        for(int v:adj[u]){
+            bool work=false;
+            if(dist[u].first+1<dist[v].second){
+                dist[v].second=dist[u].first+1;
+                work=true;
+            }
+            if(dist[u].second+1<dist[v].first){
+                dist[v].first=dist[u].second+1;
+                work=true;
+            }
+            if(work)
+                q.push(v);
+        }
+    }
+    sort(dist.begin(),dist.end());
+    return dist;
+}
+struct Segtree{
+    int n;
+    vector<ll>tree;
+    Segtree(int n):n(n){
+        tree.resize(4*n,0);
+    }
+    ll query(int l,int r){
+        if(l>r)
+            return 1;
+        return query(1,0,n-1,l,r);
+    }
+    ll query(int node,int l,int r,int ql,int qr){
+        if(qr<l||r<ql)
+            return 1;
+        if(ql<=l&&r<=qr)
+            return tree[node];
+        int m=(l+r)/2;
+        ll left=query(node*2,l,m,ql,qr);
+        ll right=query(node*2+1,m+1,r,ql,qr);
+        return left*right%MOD;
+    }
+    void update(int i){
+        update(1,0,n-1,i);
+    }
+    void update(int node,int l,int r,int i){
+        if(l==r){
+            tree[node]++;
+            return;
+        }
+        int m=(l+r)/2;
+        if(i<=m)
+            update(node*2,l,m,i);
+        else
+            update(node*2+1,m+1,r,i);
+        tree[node]=tree[node*2]*tree[node*2+1]%MOD;
+    }
+};
+void solve(ll&ans,vector<pair<ll,int>>&vals,Segtree&segtree,ll mult){
+    for(int i=0;i<vals.size();i++){
+        ll val=segtree.query(0,vals[i].second-1)*segtree.query(vals[i].second+1,segtree.n-1)%MOD;
+        ans=((ans+vals[i].first*val*mult)%MOD+MOD)%MOD;
+        segtree.update(vals[i].second);
+    }
+}
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int k;
+    cin>>k;
+    vector<vector<pair<int,int>>>dist(k);
+    for(int i=0;i<k;i++){
+        int n;
+        int m;
+        cin>>n>>m;
+        vector<vector<int>>adj(n);
+        for(int i=0;i<m;i++){
+            int u;
+            int v;
+            cin>>u>>v;
+            adj[u-1].push_back(v-1);
+            adj[v-1].push_back(u-1);
+        }
+        dist[i]=bfs(adj);
+    }
+    vector<pair<ll,int>>odd;
+    vector<pair<ll,int>>even;
+    vector<pair<ll,int>>maxval;
+    for(int i=0;i<k;i++){
+        for(pair<int,int>j:dist[i]){
+            if(j.first!=INT_MAX/2)
+                odd.push_back(make_pair(j.first,i));
+            if(j.second!=INT_MAX/2)
+                even.push_back(make_pair(j.second,i));
+            if(j.first!=INT_MAX/2&&j.second!=INT_MAX/2)
+                maxval.push_back(make_pair(max(j.first,j.second),i));
+        }
+    }
+    sort(odd.begin(),odd.end());
+    sort(even.begin(),even.end());
+    sort(maxval.begin(),maxval.end());
+    ll ans=0;
+    Segtree segtree(k);
+    solve(ans,odd,segtree,1);
+    segtree=Segtree(k);
+    solve(ans,even,segtree,1);
+    segtree=Segtree(k);
+    solve(ans,maxval,segtree,-1);
+    cout<<ans;
+}
