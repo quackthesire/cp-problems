@@ -1,0 +1,106 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+struct Node{
+    int v;
+    ll w;
+    Node(int v,ll w):v(v),w(w){}
+};
+struct Comp{
+    bool operator()(const Node&a,const Node&b){
+        return a.w>b.w;
+    }
+};
+vector<ll>solve(vector<vector<Node>>adj,int start){
+    vector<ll>dist(adj.size(),LLONG_MAX/2);
+    priority_queue<Node,vector<Node>,Comp>pq;
+    dist[start]=0;
+    pq.push(Node(start,0));
+    while(!pq.empty()){
+        Node cur=pq.top();
+        pq.pop();
+        if(cur.w!=dist[cur.v])
+            continue;
+        for(Node node:adj[cur.v]){
+            if(cur.w+node.w<dist[node.v]){
+                dist[node.v]=cur.w+node.w;
+                pq.push(Node(node.v,dist[node.v]));
+            }
+        }
+    }
+    return dist;
+}
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    int m;
+    int s;
+    int t;
+    int u;
+    int v;
+    cin>>n>>m>>s>>t>>u>>v;
+    s--;
+    t--;
+    u--;
+    v--;
+    vector<vector<Node>>adj(n);
+    for(int i=0;i<m;i++){
+        int a;
+        int b;
+        ll c;
+        cin>>a>>b>>c;
+        adj[a-1].push_back(Node(b-1,c));
+        adj[b-1].push_back(Node(a-1,c));
+    }
+    vector<ll>dists=solve(adj,s);
+    vector<ll>distt=solve(adj,t);
+    vector<ll>distu=solve(adj,u);
+    vector<ll>distv=solve(adj,v);
+    vector<int>deg(n);
+    vector<vector<Node>>dag(n);
+    for(int i=0;i<n;i++){
+        for(Node node:adj[i]){
+            if(dists[i]+distt[node.v]+node.w==dists[t]){
+                dag[i].push_back(Node(node.v,node.w));
+                deg[node.v]++;
+            }
+        }
+    }
+    queue<int>q;
+    vector<int>order;
+    for(int i=0;i<n;i++){
+        if(deg[i]==0)
+            q.push(i);
+    }
+    while(!q.empty()){
+        int cur=q.front();
+        order.push_back(cur);
+        q.pop();
+        for(Node node:dag[cur]){
+            deg[node.v]--;
+            if(deg[node.v]==0)
+                q.push(node.v);
+        }
+    }
+    vector<ll>bestu(n,LLONG_MAX/2);
+    vector<ll>bestv(n,LLONG_MAX/2);
+    for(int i=0;i<n;i++){
+        if(dists[i]+distt[i]==dists[t]){
+            bestu[i]=distv[i];
+            bestv[i]=distu[i];
+        }
+    }
+    for(int i=n-1;i>=0;i--){
+        for(Node node:dag[order[i]]){
+            bestu[order[i]]=min(bestu[order[i]],bestu[node.v]);
+            bestv[order[i]]=min(bestv[order[i]],bestv[node.v]);
+        }
+    }
+    ll ans=LLONG_MAX/2;
+    for(int i=0;i<n;i++){
+        ans=min(ans,distu[i]+bestu[i]);
+        ans=min(ans,distv[i]+bestv[i]);
+    }
+    cout<<min(ans,distu[v]);
+}
