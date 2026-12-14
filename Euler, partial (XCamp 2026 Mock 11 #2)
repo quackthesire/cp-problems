@@ -1,0 +1,129 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+const ll MOD=998244353;
+struct Edge{
+    int u;
+    int v;
+    int i;
+    Edge(int u,int v,int i):u(u),v(v),i(i){}
+};
+void solve(int u,vector<bool>&visited,vector<bool>&edgevisited,vector<vector<pair<int,int>>>&adj,vector<Edge>&res,vector<Edge>&extra){
+    visited[u]=true;
+    for(pair<int,int>v:adj[u]){
+        if(visited[v.first]){
+            if(!edgevisited[v.second]){
+                extra.push_back(Edge(u,v.first,v.second));
+                edgevisited[v.second]=true;
+            }
+            continue;
+        }
+        res.push_back(Edge(u,v.first,v.second));
+        edgevisited[v.second]=true;
+        solve(v.first,visited,edgevisited,adj,res,extra);
+    }
+}
+void dfs(int u,pair<int,int>p,int cur,vector<vector<pair<int,int>>>&adj,vector<int>&depth,vector<pair<int,int>>&parent){
+    parent[u]=p;
+    depth[u]=cur;
+    for(pair<int,int>v:adj[u]){
+        if(v.first==p.first)
+            continue;
+        dfs(v.first,make_pair(u,v.second),cur+1,adj,depth,parent);
+    }
+}
+ll modpow(ll base,ll exp){
+    ll res=1;
+    while(exp>0){
+        if(exp%2==1)
+            res=res*base%MOD;
+        base=base*base%MOD;
+        exp/=2;
+    }
+    return res;
+}
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    int m;
+    cin>>n>>m;
+    vector<vector<pair<int,int>>>adj(n);
+    for(int i=0;i<m;i++){
+        int u;
+        int v;
+        cin>>u>>v;
+        adj[u-1].push_back(make_pair(v-1,i));
+        adj[v-1].push_back(make_pair(u-1,i));
+    }
+    vector<bool>visited(n);
+    vector<bool>edgevisited(m);
+    int index=0;
+    vector<vector<int>>vals(m);//vals[i]=cycles that have edge i
+    for(int i=0;i<n;i++){
+        if(visited[i])
+            continue;
+        vector<Edge>res;
+        vector<Edge>extra;
+        solve(i,visited,edgevisited,adj,res,extra);
+        int root=i;
+        vector<vector<pair<int,int>>>temp(n);
+        for(Edge edge:res){
+            temp[edge.u].push_back(make_pair(edge.v,edge.i));
+            temp[edge.v].push_back(make_pair(edge.u,edge.i));
+        }
+        vector<int>depth(n);
+        vector<pair<int,int>>parent(n);
+        dfs(i,make_pair(-1,-1),0,temp,depth,parent);
+        for(Edge edge:extra){
+            vals[edge.i].push_back(index);
+            int u=edge.u;
+            int v=edge.v;
+            while(depth[u]>depth[v]){
+                vals[parent[u].second].push_back(index);
+                u=parent[u].first;
+            }
+            while(depth[v]>depth[u]){
+                vals[parent[v].second].push_back(index);
+                v=parent[v].first;
+            }
+            while(u!=v){
+                vals[parent[u].second].push_back(index);
+                vals[parent[v].second].push_back(index);
+                u=parent[u].first;
+                v=parent[v].first;
+            }
+            index++;
+        }
+    }
+    ll ans=0;
+    for(int i=0;i<m;i++){
+        for(int j=i+1;j<m;j++){
+            vector<int>temp(index);
+            for(int k=0;k<vals[i].size();k++){
+                temp[vals[i][k]]++;
+            }
+            for(int k=0;k<vals[j].size();k++){
+                temp[vals[j][k]]+=2;
+            }
+            vector<int>count(4);
+            for(int k=0;k<index;k++){
+                count[temp[k]]++;
+            }
+            if((count[1]==0&&count[3]==0)||(count[2]==0&&count[3]==0))
+                continue;
+            ll add=1;
+            if(count[3]==0)
+                add=modpow(2,count[0]+count[1]+count[2]-2);
+            else if(count[1]==0&&count[2]==0)
+                add=modpow(2,count[0]+count[3]-1);
+            else
+                add=modpow(2,count[0]+count[1]+count[2]+count[3]-2);
+            ans=(ans+2*add)%MOD;
+        }
+        if(vals[i].size()==0)
+            continue;
+        ans=(ans+modpow(2,index-1))%MOD;
+    }
+    cout<<ans;
+}
