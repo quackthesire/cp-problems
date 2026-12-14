@@ -1,0 +1,99 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+int solve(map<int,int>&vals){
+    vector<map<int,int>>array;
+    auto it=vals.begin();
+    int index=it->first;
+    map<int,int>cur;
+    cur[it->first]=it->second;
+    it++;
+    while(it!=vals.end()){
+        index++;
+        if(it->first==index)
+            cur[it->first]=it->second;
+        else{
+            array.push_back(cur);
+            index=it->first;
+            cur.clear();
+            cur[it->first]=it->second;
+        }
+        it++;
+    }
+    array.push_back(cur);
+    int res=0;
+    for(int i=0;i<array.size();i++){
+        if(array[i].size()==1)
+            continue;
+        auto temp=array[i].begin();
+        int minval=INT_MAX;
+        while(temp!=array[i].end()){
+            minval=min(minval,temp->second);
+            temp++;
+        }
+        res+=minval;
+        temp=array[i].begin();
+        while(temp!=array[i].end()){
+            temp->second-=minval;
+            if(temp->second==0)
+                temp=array[i].erase(temp);
+            else
+                temp++;
+        }
+        /*for(auto&[a,b]:array[i]){
+            cout<<a<<" "<<b<<"\n";
+        }*/
+        if(!array[i].empty())
+            res+=solve(array[i]);
+    }
+    return res;
+}
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    cin>>n;
+    vector<bool>prime(32000,true);
+    for(int i=2;i*i<32000;i++){
+        if(!prime[i])
+            continue;
+        for(int j=i*i;j<32000;j+=i){
+            prime[j]=false;
+        }
+    }
+    vector<int>primes;
+    for(int i=2;i<32000;i++){
+        if(prime[i])
+            primes.push_back(i);
+    }
+    vector<int>array(n);
+    for(int i=0;i<n;i++){
+        cin>>array[i];
+    }
+    unordered_map<int,map<int,int>>vals;//(prime,(index,count))
+    for(int i=0;i<n;i++){
+        for(int j=0;j<primes.size();j++){
+            if(array[i]==1)
+                break;
+            if(array[i]%primes[j]!=0)
+                continue;
+            int count=0;
+            while(array[i]%primes[j]==0){
+                count++;
+                array[i]/=primes[j];
+            }
+            vals[primes[j]][i]=count;
+        }
+        if(array[i]!=1)
+            vals[array[i]][i]=1;
+    }
+    int ans=0;
+    for(auto&[prime,val]:vals){
+        ans+=solve(val);
+        /*cout<<"PRIME: "<<prime<<"\n";
+        for(auto&[a,b]:val){
+            cout<<a<<" "<<b<<"\n";
+        }*/
+    }
+    cout<<ans;
+}
