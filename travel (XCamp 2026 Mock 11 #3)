@@ -1,0 +1,82 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+struct Node{
+    int u;
+    int v;
+    ll w;
+    Node(int u,int v,ll w):u(u),v(v),w(w){}
+};
+struct Comp{
+    bool operator()(const Node&a,const Node&b){
+        return a.w<b.w;
+    }
+};
+struct DSU{
+    int n;
+    vector<ll>req;
+    vector<ll>add;
+    vector<int>parent;
+    vector<int>size;
+    DSU(int n,vector<pair<ll,ll>>&array){
+        req.resize(n);
+        add.resize(n);
+        parent.resize(n);
+        size.resize(n);
+        for(int i=0;i<n;i++){
+            req[i]=array[i].first;
+            add[i]=array[i].second;
+            parent[i]=i;
+            size[i]=1;
+        }
+    }
+    int find(int u){
+        if(u==parent[u])
+            return u;
+        return parent[u]=find(parent[u]);
+    }
+    void merge(Node node){
+        int u=find(node.u);
+        int v=find(node.v);
+        if(u==v)
+            return;
+        ll reqnew=min(max({req[u],req[v]-add[u],node.w-add[u]}),max({req[v],req[u]-add[v],node.w-add[v]}));
+        ll addnew=add[u]+add[v];
+        if(size[u]<size[v])
+            swap(u,v);
+        req[u]=reqnew;
+        add[u]=addnew;
+        parent[v]=u;
+        size[u]+=size[v];
+    }
+};
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    int m;
+    cin>>n>>m;
+    vector<pair<ll,ll>>array(n);//req,add
+    for(int i=0;i<n;i++){
+        ll a;
+        ll b;
+        cin>>a>>b;
+        array[i]=make_pair(max(a-b,0LL),b);
+    }
+    vector<Node>adj;
+    for(int i=0;i<m;i++){
+        int u;
+        int v;
+        cin>>u>>v;
+        u--;
+        v--;
+        adj.push_back(Node(u,v,max(array[u].first,array[v].first)));
+    }
+    sort(adj.begin(),adj.end(),Comp());
+    DSU dsu(n,array);
+    for(int i=0;i<m;i++){
+        dsu.merge(adj[i]);
+    }
+    int root=dsu.find(0);
+    cout<<dsu.req[root]+dsu.add[root];
+}
