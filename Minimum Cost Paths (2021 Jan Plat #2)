@@ -1,0 +1,123 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+struct Node{
+    ll mult;
+    ll add;
+    ll index;
+    Node(ll mult,ll add,ll index):mult(mult),add(add),index(index){}
+};
+struct Segtree{
+    int n;
+    vector<ll>tree;
+    vector<ll>lazy;
+    Segtree(int n):n(n){
+        tree.resize(4*n);
+        lazy.resize(4*n);
+    }
+    ll query(int i){
+        return query(1,0,n-1,i);
+    }
+    ll query(int node,int l,int r,int i){
+        if(l==r)
+            return tree[node];
+        push(node,l,r);
+        int m=(l+r)/2;
+        if(i<=m)
+            return query(node*2,l,m,i);
+        return query(node*2+1,m+1,r,i);
+    }
+    void update(int l,int r,ll val){
+        update(1,0,n-1,l,r,val);
+    }
+    void update(int node,int l,int r,int ql,int qr,ll val){
+        if(qr<l||r<ql)
+            return;
+        if(ql<=l&&r<=qr){
+            if(l==r)
+                tree[node]+=val;
+            else
+                lazy[node]+=val;
+            return;
+        }
+        push(node,l,r);
+        int m=(l+r)/2;
+        update(node*2,l,m,ql,qr,val);
+        update(node*2+1,m+1,r,ql,qr,val);
+    }
+    void push(int node,int l,int r){
+        if(lazy[node]==0)
+            return;
+        int m=(l+r)/2;
+        if(l==m)
+            tree[node*2]+=lazy[node];
+        if(m+1==r)
+            tree[node*2+1]+=lazy[node];
+        lazy[node*2]+=lazy[node];
+        lazy[node*2+1]+=lazy[node];
+        lazy[node]=0;
+    }
+};
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    int m;
+    cin>>n>>m;
+    vector<ll>array(m);
+    for(int i=0;i<m;i++){
+        cin>>array[i];
+    }
+    int q;
+    cin>>q;
+    vector<vector<pair<ll,int>>>query(m);
+    for(int i=0;i<q;i++){
+        int x;
+        int y;
+        cin>>x>>y;
+        query[y-1].push_back(make_pair(x,i));
+    }
+    vector<ll>ans(q);
+    vector<Node>s;
+    s.push_back(Node(array[0],0,1));
+    Segtree segtree(m+1);
+    for(pair<ll,int>val:query[0]){
+        ans[val.second]=(val.first-1)*array[0];
+    }
+    for(int i=1;i<m;i++){
+        segtree.update(0,s.size()-1,1);
+        Node node=s[s.size()-1];
+        ll temp=segtree.query(s.size()-1);
+        while(!s.empty()&&node.mult+temp*(node.index*2+1)>=array[i]){
+            segtree.update(s.size()-1,s.size()-1,-temp);
+            s.pop_back();
+            if(!s.empty()){
+                node=s[s.size()-1];
+                temp=segtree.query(s.size()-1);
+            }
+        }
+        if(!s.empty()){
+            ll index=(array[i]-node.mult+temp-1)/(2*temp);
+            ll add=node.add+node.mult*(index-node.index)+temp*index*index;
+            s.push_back(Node(array[i],add,index));
+        }
+        else
+            s.push_back(Node(array[i],i,1));
+        for(pair<ll,int>val:query[i]){
+            int l=0;
+            int r=s.size()-1;
+            while(l<=r){
+                int m=(l+r)/2;
+                if(s[m].index<=val.first)
+                    l=m+1;
+                else
+                    r=m-1;
+            }
+            temp=segtree.query(r);
+            ans[val.second]=s[r].add+s[r].mult*(val.first-s[r].index)+temp*val.first*val.first;
+        }
+    }
+    for(int i=0;i<q;i++){
+        cout<<ans[i]<<"\n";
+    }
+}
