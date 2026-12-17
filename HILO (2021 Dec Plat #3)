@@ -1,0 +1,45 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+const ll MOD=1000000007;
+struct Node{
+    ll extra;
+    ll val;
+    ll row;
+    ll col;
+    Node(){
+        extra=0;
+        val=0;
+        row=0;
+        col=0;
+    }
+    Node(ll extra,ll val,ll row,ll col):extra(extra),val(val),row(row),col(col){}
+};
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    int x;
+    cin>>n>>x;
+    vector<ll>fact(10000);
+    fact[0]=1;
+    for(int i=1;i<10000;i++){
+        fact[i]=i*fact[i-1]%MOD;
+    }
+    vector<Node>dp(n+1);
+    dp[1]=Node(fact[1],0,0,0);
+    for(int i=2;i<=n;i++){
+        vector<Node>next(n+1);
+        next[i]=Node(fact[i],0,0,0);
+        for(int j=1;j<i;j++){
+            //j is left extend, i-j is right extend
+            ll extra=(dp[j].extra*i+fact[i-1]*j)%MOD;
+            ll val=(dp[j-1].col+dp[j].extra+dp[j].row)%MOD;
+            ll row=(dp[j].row*i+val)%MOD;
+            ll col=(dp[j-1].col*i+val)%MOD;
+            next[j]=Node(extra,val,row,col);
+        }
+        dp=next;
+    }
+    cout<<dp[x].val;
+}
