@@ -1,0 +1,110 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+struct Node{
+    int x;
+    int y;
+    bool l;
+    bool r;
+    bool u;
+    bool d;
+    Node(int x,int y):x(x),y(y){
+        l=true;
+        r=true;
+        u=true;
+        d=true;
+    }
+};
+struct Comp{
+    bool operator()(const Node&a,const Node&b){
+        return a.x<b.x;
+    }
+};
+const int MOD=998244353;
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    cin>>n;
+    vector<Node>array;
+    array.push_back(Node(INT_MIN,INT_MIN));
+    for(int i=1;i<=n;i++){
+        int x;
+        int y;
+        cin>>x>>y;
+        array.push_back(Node(x,y));
+    }
+    for(int i=1;i<=n;i++){
+        for(int j=1;j<=n;j++){
+            if(i==j)
+                continue;
+            if(array[i].x==array[j].x){
+                if(array[i].y<array[j].y)
+                    array[i].u=false;
+                else
+                    array[i].d=false;
+            }
+            if(array[i].y==array[j].y){
+                if(array[i].x<array[j].x)
+                    array[i].r=false;
+                else
+                    array[i].l=false;
+            }
+        }
+    }
+    sort(array.begin(),array.end(),Comp());
+    vector<vector<vector<vector<int>>>>dp(n+1,vector<vector<vector<int>>>(n+1,vector<vector<int>>(n+1,vector<int>(n+1))));
+    dp[0][0][0][0]=1;
+    for(int i=1;i<=n;i++){
+        vector<vector<vector<vector<int>>>>next(n+1,vector<vector<vector<int>>>(n+1,vector<vector<int>>(n+1,vector<int>(n+1))));
+        for(int j=0;j<i;j++){
+            for(int k=0;k<i;k++){
+                for(int l=0;l<i;l++){
+                    for(int m=0;m<i;m++){
+                        if(dp[j][k][l][m]==0)
+                            continue;
+                        if(array[i].r){
+                            int newj=j;
+                            int newk=k;
+                            if(j==0||array[i].y>array[j].y)
+                                newj=i;
+                            if(k==0||array[i].y<array[k].y)
+                                newk=i;
+                            next[newj][newk][l][m]=(next[newj][newk][l][m]+dp[j][k][l][m])%MOD;
+                        }
+                        if(array[i].l){
+                            if((l==0||array[i].y>array[l].y)&&(m==0||array[i].y<array[m].y))
+                                next[j][k][l][m]=(next[j][k][l][m]+dp[j][k][l][m])%MOD;
+                        }
+                        if(array[i].u){
+                            int newm=m;
+                            if(m==0||array[i].y<array[m].y)
+                                newm=i;
+                            if(j==0||array[i].y>array[j].y)
+                                next[j][k][l][newm]=(next[j][k][l][newm]+dp[j][k][l][m])%MOD;
+                        }
+                        if(array[i].d){
+                            int newl=l;
+                            if(l==0||array[i].y>array[l].y)
+                                newl=i;
+                            if(k==0||array[i].y<array[k].y)
+                                next[j][k][newl][m]=(next[j][k][newl][m]+dp[j][k][l][m])%MOD;
+                        }
+                    }
+                }
+            }
+        }
+        dp=move(next);
+    }
+    int ans=0;
+    for(int i=0;i<=n;i++){
+        for(int j=0;j<=n;j++){
+            for(int k=0;k<=n;k++){
+                for(int l=0;l<=n;l++){
+                    ans=(ans+dp[i][j][k][l])%MOD;
+                }
+            }
+        }
+    }
+    cout<<ans;
+}
