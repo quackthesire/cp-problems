@@ -1,0 +1,102 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+const ll MOD=1000000007;
+const vector<int>dx={-1,1,0,0};
+const vector<int>dy={0,0,-1,1};
+pair<int,int>rev(int tot,int m){
+    return make_pair(tot/m,tot%m);
+}
+bool self;
+pair<int,int>dfs(int u,vector<int>&deg,vector<vector<int>>&adj,vector<bool>&visited){
+    if(visited[u])
+        return make_pair(0,0);
+    pair<int,int>res=make_pair(1,deg[u]);
+    visited[u]=true;
+    for(int v:adj[u]){
+        pair<int,int>cur=dfs(v,deg,adj,visited);
+        res.first+=cur.first;
+        res.second+=cur.second;
+        if(u==v)
+            self=true;
+    }
+    return res;
+}
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int t;
+    cin>>t;
+    while(t--){
+        int n;
+        int m;
+        int k;
+        cin>>n>>m>>k;
+        vector<int>array(k+1);
+        for(int i=0;i<k+1;i++){
+            int x;
+            int y;
+            cin>>x>>y;
+            array[i]=m*(x-1)+(y-1);
+        }
+        bool work=true;
+        vector<int>deg(n*m);
+        vector<vector<int>>adj(n*m);
+        for(int i=0;i<k;i++){
+            pair<int,int>prev=rev(array[i],m);
+            pair<int,int>cur=rev(array[i+1],m);
+            vector<int>vals;
+            for(int j=0;j<4;j++){
+                int x=prev.first+dx[j];
+                int y=prev.second+dy[j];
+                if(x<0||x>=n||y<0||y>=m)
+                    continue;
+                if(abs(x-cur.first)+abs(y-cur.second)!=1)
+                    continue;
+                vals.push_back(x*m+y);
+            }
+            if(vals.empty()){
+                work=false;
+                break;
+            }
+            if(vals.size()==1){
+                adj[vals[0]].push_back(vals[0]);
+                adj[vals[0]].push_back(vals[0]);
+                //cout<<rev(vals[0],m).first<<" "<<rev(vals[0],m).second<<"\n";
+                deg[vals[0]]+=2;
+            }
+            else{
+                adj[vals[0]].push_back(vals[1]);
+                adj[vals[1]].push_back(vals[0]);
+                //cout<<rev(vals[0],m).first<<" "<<rev(vals[0],m).second<<" "<<rev(vals[1],m).first<<" "<<rev(vals[1],m).second<<"\n";
+                deg[vals[0]]++;
+                deg[vals[1]]++;
+            }
+        }
+        if(!work){
+            cout<<0<<'\n';
+            continue;
+        }
+        ll ans=1;
+        vector<bool>visited(n*m,false);
+        for(int i=0;i<n*m;i++){
+            if(visited[i])
+                continue;
+            self=false;
+            pair<int,int>res=dfs(i,deg,adj,visited);
+            if(res.second/2==res.first){
+                if(!self)
+                    ans=ans*2%MOD;
+            }
+            else if(res.second/2==res.first-1){
+                ans=ans*res.first%MOD;
+                //cout<<rev(i,m).first<<" "<<rev(i,m).second<<" "<<res.first<<"\n";
+            }
+            else{
+                ans=0;
+                break;
+            }
+        }
+        cout<<ans<<'\n';
+    }
+}
