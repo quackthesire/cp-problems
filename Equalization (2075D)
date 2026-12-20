@@ -1,0 +1,55 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+ll pow(ll exp){
+    ll res=1;
+    ll base=2;
+    while(exp>0){
+        if(exp%2==1)
+            res=res*base;
+        base=base*base;
+        exp/=2;
+    }
+    return res;
+}
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int t;
+    cin>>t;
+    vector<vector<ll>>dp(61,vector<ll>(61,LLONG_MAX/2));
+    dp[0][0]=0;
+    for(int i=0;i<61;i++){
+        vector<vector<ll>>next(61,vector<ll>(61,LLONG_MAX/2));
+        for(int j=0;j<61;j++){
+            for(int k=0;k<61;k++){
+                if(j+i<61)
+                    next[j+i][k]=min(next[j+i][k],dp[j][k]+pow(i));
+                if(k+i<61)
+                    next[j][k+i]=min(next[j][k+i],dp[j][k]+pow(i));
+            }
+        }
+        for(int j=0;j<61;j++){
+            for(int k=0;k<61;k++){
+                dp[j][k]=min(dp[j][k],next[j][k]);
+            }
+        }
+    }
+    while(t--){
+        ll x;
+        ll y;
+        cin>>x>>y;
+        int j=0;
+        ll best=LLONG_MAX/2;
+        for(int i=0;i<61;i++){
+            while(y>x){
+                y/=2;
+                j++;
+            }
+            if(x==y)
+                best=min(best,dp[i][j]);
+            x/=2;
+        }
+        cout<<best<<"\n";
+    }
+}
