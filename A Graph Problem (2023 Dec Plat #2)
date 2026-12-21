@@ -1,0 +1,90 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+const ll MOD=1000000007;
+ll modpow(ll base,ll exp){
+    ll res=1;
+    while(exp>0){
+        if(exp%2==1)
+            res=res*base%MOD;
+        base=base*base%MOD;
+        exp/=2;
+    }
+    return res;
+}
+ll modinv(ll val){
+    return modpow(val,MOD-2);
+}
+struct DSU{
+    vector<int>parent;
+    vector<int>size;
+    vector<ll>val;
+    vector<pair<ll,ll>>lazy;
+    DSU(int n){
+        parent.resize(n);
+        size.resize(n,1);
+        val.resize(n);
+        lazy.resize(n,make_pair(1,0));
+        for(int i=0;i<n;i++){
+            parent[i]=i;
+        }
+    }
+    void update(ll&v,pair<ll,ll>l){
+        v=(v*l.first+l.second)%MOD;
+    }
+    void update(pair<ll,ll>&v,pair<ll,ll>l){
+        v.first=v.first*l.first%MOD;
+        v.second=(v.second*l.first+l.second)%MOD;
+    }
+    int find(int u){
+        if(u==parent[u])
+            return u;
+        int cur=parent[u];
+        parent[u]=find(parent[u]);
+        update(val[u],lazy[cur]);
+        update(lazy[u],lazy[cur]);
+        return parent[u];
+    }
+    void merge(int u,int v,ll e){
+        int rootu=find(u);
+        int rootv=find(v);
+        if(rootu==rootv)
+            return;
+        ll valu=val[u];
+        ll valv=val[v];
+        ll tempu=e*modpow(10,size[rootu]-1)%MOD;
+        ll tempv=e*modpow(10,size[rootv]-1)%MOD;
+        pair<ll,ll>upair=make_pair(modpow(10,size[rootu]),valu+tempu);
+        pair<ll,ll>vpair=make_pair(modpow(10,size[rootv]),valv+tempv);
+        update(val[rootu],vpair);
+        update(lazy[rootu],vpair);
+        update(val[rootv],upair);
+        update(lazy[rootv],upair);
+        parent.push_back(parent.size());
+        size.push_back(size[rootu]+size[rootv]);
+        val.push_back(0);
+        lazy.push_back(make_pair(1,0));
+        parent[rootu]=parent.size()-1;
+        parent[rootv]=parent.size()-1;
+    }
+};
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    int m;
+    cin>>n>>m;
+    DSU dsu(n);
+    for(int i=0;i<m;i++){
+        int u;
+        int v;
+        cin>>u>>v;
+        dsu.merge(u-1,v-1,i+1);
+    }
+    for(int i=0;i<n;i++){
+        dsu.find(i);
+    }
+    for(int i=0;i<n;i++){
+        cout<<dsu.val[i]<<"\n";
+    }
+}
