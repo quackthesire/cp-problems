@@ -1,0 +1,105 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+const ll MOD=1000000007;
+ll modpow(ll base,ll exp){
+    ll res=1;
+    while(exp>0){
+        if(exp%2==1)
+            res=res*base%MOD;
+        base=base*base%MOD;
+        exp/=2;
+    }
+    return res;
+}
+struct Segtree{
+    int n;
+    vector<ll>tree;
+    vector<ll>lazy;
+    Segtree(int n):n(n){
+        tree.resize(4*n);
+        lazy.resize(4*n,-1);
+    }
+    ll query(int i){
+        return query(1,0,n-1,i);
+    }
+    ll query(int node,int l,int r,int i){
+        if(l==r)
+            return tree[node];
+        push(node);
+        int m=(l+r)/2;
+        if(i<=m)
+            return query(node*2,l,m,i);
+        return query(node*2+1,m+1,r,i);
+    }
+    void update(int l,int r,ll val){
+        update(1,0,n-1,l,r,val);
+    }
+    void update(int node,int l,int r,int ql,int qr,ll val){
+        if(qr<l||r<ql)
+            return;
+        if(ql<=l&&r<=qr){
+            tree[node]=max(tree[node],val);
+            lazy[node]=max(lazy[node],val);
+            return;
+        }
+        push(node);
+        int m=(l+r)/2;
+        update(node*2,l,m,ql,qr,val);
+        update(node*2+1,m+1,r,ql,qr,val);
+    }
+    void push(int node){
+        if(lazy[node]==-1)
+            return;
+        tree[node*2]=max(tree[node*2],lazy[node]);
+        tree[node*2+1]=max(tree[node*2+1],lazy[node]);
+        lazy[node*2]=max(lazy[node*2],lazy[node]);
+        lazy[node*2+1]=max(lazy[node*2+1],lazy[node]);
+        lazy[node]=-1;
+    }
+};
+int main(){
+    freopen("tracking2.in","r",stdin);
+    freopen("tracking2.out","w",stdout);
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    int k;
+    cin>>n>>k;
+    Segtree segtree(n);
+    vector<ll>array(n-k+1);
+    unordered_map<ll,vector<pair<int,bool>>>vals;
+    for(int i=0;i<n-k+1;i++){
+        cin>>array[i];
+        segtree.update(i,i+k-1,array[i]);
+        vals[array[i]].push_back(make_pair(i+k-1,true));
+    }
+    for(int i=0;i<n;i++){
+        vals[segtree.query(i)].push_back(make_pair(i,false));
+    }
+    ll ans=1;
+    for(auto&[val,temp]:vals){
+        vector<pair<int,bool>>cur=temp;
+        sort(cur.begin(),cur.end());
+        ll sum=1;
+        queue<pair<int,ll>>q;
+        q.push(make_pair(-1,1));
+        for(pair<int,bool>p:cur){
+            if(p.second){
+                while(!q.empty()&&q.front().first<=p.first-k){
+                    sum=(sum-q.front().second*modpow(1000000000-val,q.size()-1))%MOD;
+                    sum=(sum+MOD)%MOD;
+                    q.pop();
+                }
+            }
+            else{
+                ll add=sum;
+                sum=sum*(1000000000-val)%MOD;
+                sum=(sum+add)%MOD;
+                q.push(make_pair(p.first,add));
+            }
+        }
+        ans=ans*sum%MOD;
+    }
+    cout<<ans;
+}
