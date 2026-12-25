@@ -1,0 +1,179 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+struct OuterSegtree{
+    int n;
+    vector<int>tree;
+    vector<int>lazy;
+    vector<int>index;
+    vector<vector<int>>array;
+    OuterSegtree(vector<vector<int>>&array):array(array){
+        n=array.size();
+        tree.resize(4*n);
+        lazy.resize(4*n);
+        index.resize(n);
+        for(int i=0;i<n;i++){
+            while(index[i]!=array[i].size()&&array[i][index[i]]==0){
+                index[i]++;
+            }
+        }
+        build(1,0,n-1,array);
+    }
+    void build(int node,int l,int r,vector<vector<int>>&array){
+        if(l==r){
+            if(index[l]==array[l].size())
+                tree[node]=INT_MAX/2;
+            else
+                tree[node]=array[l][index[l]];
+            return;
+        }
+        int m=(l+r)/2;
+        build(node*2,l,m,array);
+        build(node*2+1,m+1,r,array);
+        tree[node]=min(tree[node*2],tree[node*2+1]);
+    }
+    void update(int l,int r,int val){
+        if(l>r)
+            return;
+        update(1,0,n-1,l,r,val);
+    }
+    void update(int node,int l,int r,int ql,int qr,int val){
+        if(qr<l||r<ql)
+            return;
+        if(ql<=l&&r<=qr){
+            tree[node]+=val;
+            lazy[node]+=val;
+            return;
+        }
+        push(node);
+        int m=(l+r)/2;
+        update(node*2,l,m,ql,qr,val);
+        update(node*2+1,m+1,r,ql,qr,val);
+        tree[node]=min(tree[node*2],tree[node*2+1]);
+    }
+    void query(int l,int r,vector<int>&res){
+        if(l>r)
+            return;
+        query(1,0,n-1,l,r,res);
+    }
+    void query(int node,int l,int r,int ql,int qr,vector<int>&res){
+        if(qr<l||r<ql||tree[node]!=0)
+            return;
+        if(l==r){
+            int cur=index[l];
+            while(index[l]!=array[l].size()&&array[l][index[l]]==array[l][cur]){
+                res.push_back(l);
+                index[l]++;
+            }
+            if(index[l]==array[l].size())
+                update(l,l,INT_MAX/2-array[l][cur]);
+            else
+                update(l,l,array[l][index[l]]-array[l][cur]);
+            return;
+        }
+        push(node);
+        int m=(l+r)/2;
+        query(node*2,l,m,ql,qr,res);
+        query(node*2+1,m+1,r,ql,qr,res);
+    }
+    void push(int node){
+        if(lazy[node]==0)
+            return;
+        tree[node*2]+=lazy[node];
+        tree[node*2+1]+=lazy[node];
+        lazy[node*2]+=lazy[node];
+        lazy[node*2+1]+=lazy[node];
+        lazy[node]=0;
+    }
+};
+struct Segtree{
+    int n;
+    vector<int>tree;
+    Segtree(int n):n(n){
+        tree.resize(4*n);
+    }
+    int query(int l,int r){
+        if(l>r)
+            return 0;
+        return query(1,0,n-1,l,r);
+    }
+    int query(int node,int l,int r,int ql,int qr){
+        if(qr<l||r<ql)
+            return 0;
+        if(ql<=l&&r<=qr)
+            return tree[node];
+        int m=(l+r)/2;
+        int left=query(node*2,l,m,ql,qr);
+        int right=query(node*2+1,m+1,r,ql,qr);
+        return left+right;
+    }
+    void update(int i){
+        update(1,0,n-1,i);
+    }
+    void update(int node,int l,int r,int i){
+        if(l==r){
+            tree[node]++;
+            return;
+        }
+        int m=(l+r)/2;
+        if(i<=m)
+            update(node*2,l,m,i);
+        else
+            update(node*2+1,m+1,r,i);
+        tree[node]=tree[node*2]+tree[node*2+1];
+    }
+};
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    int k;
+    cin>>n>>k;
+    set<int>all;
+    vector<int>array(n);
+    for(int i=0;i<n;i++){
+        cin>>array[i];
+        all.insert(array[i]);
+    }
+    vector<int>order(all.begin(),all.end());
+    unordered_map<int,int>rev;
+    for(int i=0;i<order.size();i++){
+        rev[order[i]]=i;
+    }
+    Segtree count(order.size());
+    vector<vector<int>>temp(order.size());
+    for(int i=0;i<n;i++){
+        int cur=array[i];
+        int l=(lower_bound(order.begin(),order.end(),cur-k)-order.begin())-1;
+        int r=upper_bound(order.begin(),order.end(),cur+k)-order.begin();
+        temp[rev[cur]].push_back(count.query(0,l)+count.query(r,order.size()-1));
+        count.update(rev[cur]);
+    }
+    OuterSegtree segtree(temp);
+    priority_queue<int,vector<int>,greater<int>>pq;
+    for(int i=0;i<order.size();i++){
+        for(int j:temp[i]){
+            if(j==0)
+                pq.push(order[i]);
+        }
+    }
+    vector<int>ans;
+    while(!pq.empty()){
+        int cur=pq.top();
+        ans.push_back(cur);
+        pq.pop();
+        int l=(lower_bound(order.begin(),order.end(),cur-k)-order.begin())-1;
+        int r=upper_bound(order.begin(),order.end(),cur+k)-order.begin();
+        segtree.update(0,l,-1);
+        segtree.update(r,order.size()-1,-1);
+        vector<int>res;
+        segtree.query(0,l,res);
+        segtree.query(r,order.size()-1,res);
+        for(int i:res){
+            pq.push(order[i]);
+        }
+    }
+    for(int i=0;i<n;i++){
+        cout<<ans[i]<<"\n";
+    }
+}
