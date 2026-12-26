@@ -1,0 +1,135 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+const ll MOD=1000000007;
+struct Edge{
+    int v;
+    int w;
+    Edge(int v,int w):v(v),w(w){}
+};
+void dfs(int u,int p,vector<int>&comp,vector<bool>&visited,vector<int>&parent,vector<int>&depth,vector<ll>&dist,vector<vector<Edge>>&adj){
+    parent[u]=p;
+    visited[u]=true;
+    comp.push_back(u);
+    for(Edge e:adj[u]){
+        if(e.v==p)
+            continue;
+        depth[e.v]=depth[u]+1;
+        dist[e.v]=dist[u]+e.w;
+        dfs(e.v,u,comp,visited,parent,depth,dist,adj);
+    }
+}
+int lca(int u,int v,vector<int>&depth,unordered_map<int,vector<int>>&up){
+    if(depth[u]<depth[v])
+        swap(u,v);
+    int diff=depth[u]-depth[v];
+    for(int i=0;i<15;i++){
+        if((diff&(1<<i))!=0)
+            u=up[u][i];
+    }
+    for(int i=14;i>=0;i--){
+        if(up[u][i]!=up[v][i]){
+            u=up[u][i];
+            v=up[v][i];
+        }
+    }
+    if(u!=v){
+        u=up[u][0];
+        v=up[v][0];
+    }
+    return u;
+}
+ll modpow(ll base,ll exp){
+    ll res=1;
+    while(exp>0){
+        if(exp%2==1)
+            res=res*base%MOD;
+        base=base*base%MOD;
+        exp/=2;
+    }
+    return res;
+}
+int main(){
+    freopen("mooriokart.in","r",stdin);
+    freopen("mooriokart.out","w",stdout);
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    int m;
+    int x;
+    int y;
+    cin>>n>>m>>x>>y;
+    vector<vector<Edge>>adj(n);
+    for(int i=0;i<m;i++){
+        int u;
+        int v;
+        int w;
+        cin>>u>>v>>w;
+        adj[u-1].push_back(Edge(v-1,w));
+        adj[v-1].push_back(Edge(u-1,w));
+    }
+    vector<ll>mult;
+    vector<ll>sum;
+    vector<int>depth(n);
+    vector<ll>dist(n);
+    vector<int>parent(n);
+    vector<bool>visited(n);
+    vector<ll>dp(y+1);
+    dp[0]=1;
+    for(int i=0;i<n;i++){
+        if(visited[i])
+            continue;
+        vector<int>comp;
+        dfs(i,-1,comp,visited,parent,depth,dist,adj);
+        mult.push_back((ll)comp.size()*((ll)comp.size()-1)/2);
+        unordered_map<int,vector<int>>up;
+        for(int j:comp){
+            up[j].push_back(parent[j]);
+        }
+        for(int j=1;j<15;j++){
+            for(int k:comp){
+                if(up[k][j-1]==-1)
+                    up[k].push_back(-1);
+                else
+                    up[k].push_back(up[up[k][j-1]][j-1]);
+            }
+        }
+        ll cur=0;
+        unordered_map<int,ll>count;
+        for(int j=0;j<comp.size();j++){
+            for(int k=j+1;k<comp.size();k++){
+                ll val=dist[comp[j]]+dist[comp[k]]-2*dist[lca(comp[j],comp[k],depth,up)];
+                cur=(cur+val)%MOD;
+                if(val<=y)
+                    count[val]++;
+            }
+        }
+        sum.push_back(cur);
+        vector<ll>next(y+1);
+        for(auto&[k,v]:count){
+            for(int j=0;j<=y-k;j++){
+                next[j+k]=(next[j+k]+dp[j]*v)%MOD;
+            }
+        }
+        dp=next;
+    }
+    ll ans=0;
+    ll tot=1;
+    for(int i=0;i<mult.size();i++){
+        tot=(tot*mult[i])%MOD;
+    }
+    for(int i=0;i<sum.size();i++){
+        ans=(ans+sum[i]*tot%MOD*modpow(mult[i],MOD-2))%MOD;
+    }
+    for(int i=0;i<y-(int)mult.size()*x;i++){
+        ans=(ans-dp[i]*i)%MOD;
+        ans=(ans+MOD)%MOD;
+        tot=(tot-dp[i])%MOD;
+        tot=(tot+MOD)%MOD;
+    }
+    ans=(ans+(ll)mult.size()*x%MOD*tot)%MOD;
+    for(int i=1;i<mult.size();i++){
+        ans=(ans*i*2)%MOD;
+    }
+    cout<<ans;
+}
