@@ -1,0 +1,198 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+struct Segtree{
+    int n;
+    bool ismin;
+    vector<ll>tree;
+    vector<ll>lazy;
+    Segtree(int n,bool ismin):n(n),ismin(ismin){
+        tree.resize(4*n,ismin?INT_MAX:INT_MIN);
+        lazy.resize(4*n,ismin?INT_MAX:INT_MIN);
+    }
+    ll query(int i){
+        return query(1,0,n-1,i);
+    }
+    ll query(int node,int l,int r,int i){
+        if(l==r)
+            return tree[node];
+        push(node);
+        int m=(l+r)/2;
+        if(i<=m)
+            return query(node*2,l,m,i);
+        return query(node*2+1,m+1,r,i);
+    }
+    void update(int l,int r,ll val){
+        update(1,0,n-1,l,r,val);
+    }
+    void update(int node,int l,int r,int ql,int qr,ll val){
+        if(qr<l||r<ql)
+            return;
+        if(ql<=l&&r<=qr){
+            if(ismin){
+                tree[node]=min(tree[node],val);
+                lazy[node]=min(lazy[node],val);
+            }
+            else{
+                tree[node]=max(tree[node],val);
+                lazy[node]=max(lazy[node],val);
+            }
+            return;
+        }
+        push(node);
+        int m=(l+r)/2;
+        update(node*2,l,m,ql,qr,val);
+        update(node*2+1,m+1,r,ql,qr,val);
+    }
+    void push(int node){
+        if(lazy[node]==INT_MIN||lazy[node]==INT_MAX)
+            return;
+        if(ismin){
+            tree[node*2]=min(tree[node*2],lazy[node]);
+            tree[node*2+1]=min(tree[node*2+1],lazy[node]);
+            lazy[node*2]=min(lazy[node*2],lazy[node]);
+            lazy[node*2+1]=min(lazy[node*2+1],lazy[node]);
+        }
+        else{
+            tree[node*2]=max(tree[node*2],lazy[node]);
+            tree[node*2+1]=max(tree[node*2+1],lazy[node]);
+            lazy[node*2]=max(lazy[node*2],lazy[node]);
+            lazy[node*2+1]=max(lazy[node*2+1],lazy[node]);
+        }
+        lazy[node]=ismin?INT_MAX:INT_MIN;
+    }
+};
+void dfs(int u,vector<pair<int,int>>&parent,vector<int>&res,vector<int>&eres,vector<int>&visited,vector<vector<pair<int,int>>>&adj){
+    visited[u]=1;
+    for(pair<int,int>v:adj[u]){
+        if(v.second==parent[u].second)
+            continue;
+        if(visited[v.first]==1){
+            if(res.size()==0){
+                int cur=u;
+                eres.push_back(v.second);
+                res.push_back(cur);
+                while(cur!=v.first){
+                    eres.push_back(parent[cur].second);
+                    cur=parent[cur].first;
+                    res.push_back(cur);
+                }
+            }
+            continue;
+        }
+        parent[v.first]=make_pair(u,v.second);
+        dfs(v.first,parent,res,eres,visited,adj);
+    }
+}
+void solve(int u,vector<ll>&ans,vector<int>&visited,vector<vector<pair<int,int>>>&adj){
+    visited[u]=2;
+    for(pair<int,int>v:adj[u]){
+        if(visited[v.first]==2)
+            continue;
+        ans[v.second]=v.first;
+        solve(v.first,ans,visited,adj);
+    }
+}
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int t;
+    cin>>t;
+    while(t--){
+        int n;
+        int q;
+        cin>>n>>q;
+        set<ll>all;
+        Segtree mintree(n,true);
+        Segtree maxtree(n,false);
+        for(int i=0;i<q;i++){
+            int t;
+            int l;
+            int r;
+            ll k;
+            cin>>t>>l>>r>>k;
+            if(t==1)
+                maxtree.update(l-1,r-1,k);
+            else
+                mintree.update(l-1,r-1,k);
+            all.insert(k);
+        }
+        unordered_map<ll,int>vals;
+        int index=0;
+        for(auto val:all){
+            vals[val]=index;
+            index++;
+        }
+        bool work=true;
+        vector<ll>ans(n,INT_MIN);
+        vector<vector<pair<int,int>>>adj(q);
+        for(int i=0;i<n;i++){
+            ll minval=mintree.query(i);
+            ll maxval=maxtree.query(i);
+            if(minval==INT_MAX&&maxval==INT_MIN)
+                continue;
+            if(minval==INT_MAX){
+                adj[vals[maxval]].push_back(make_pair(vals[maxval],i));
+                ans[i]=vals[maxval];
+            }
+            else if(maxval==INT_MIN){
+                adj[vals[minval]].push_back(make_pair(vals[minval],i));
+                ans[i]=vals[minval];
+            }
+            else{
+                adj[vals[maxval]].push_back(make_pair(vals[minval],i));
+                adj[vals[minval]].push_back(make_pair(vals[maxval],i));
+                if(maxval>minval){
+                    work=false;
+                    break;
+                }
+                ans[i]=vals[maxval];
+            }
+        }
+        if(!work){
+            cout<<-1;
+            if(t>0)
+                cout<<"\n";
+            continue;
+        }
+        vector<int>visited(q);
+        vector<pair<int,int>>parent(q,make_pair(-1,-1));
+        for(int i=0;i<q;i++){
+            if(visited[i])
+                continue;
+            vector<int>res;
+            vector<int>eres;
+            dfs(i,parent,res,eres,visited,adj);
+            if(res.size()==0){
+                work=false;
+                break;
+            }
+            for(int j=0;j<eres.size();j++){
+                ans[eres[j]]=res[j];
+            }
+            for(int j=0;j<res.size();j++){
+                visited[res[j]]=2;
+            }
+            for(int j=0;j<res.size();j++){
+                solve(res[j],ans,visited,adj);
+            }
+        }
+        if(!work){
+            cout<<-1;
+            if(t>0)
+                cout<<"\n";
+            continue;
+        }
+        vector<ll>order(all.begin(),all.end());
+        for(int i=0;i<n;i++){
+            if(ans[i]==INT_MIN)
+                cout<<0;
+            else
+                cout<<order[ans[i]];
+            if(i!=n-1)
+                cout<<" ";
+        }
+        if(t>0)
+            cout<<"\n";
+    }
+}
