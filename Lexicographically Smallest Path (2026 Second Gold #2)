@@ -1,0 +1,73 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+void solve(vector<int>&nodes,int cur,int dist,vector<int>&val,vector<vector<int>>&adj,vector<int>&ans){
+    for(int node:nodes){
+        ans[node]=dist;
+    }
+    int minval=25;
+    for(int node:nodes){
+        minval=min(minval,val[node]);
+    }
+    if(minval>cur)
+        return;
+    vector<int>next;
+    unordered_set<int>visited;
+    for(int node:nodes){
+        if(val[node]!=minval)
+            continue;
+        for(int i:adj[node]){
+            if(ans[i]==-1&&visited.find(i)==visited.end()){
+                next.push_back(i);
+                visited.insert(i);
+            }
+        }
+    }
+    if(!next.empty())
+        solve(next,minval,dist+1,val,adj,ans);
+}
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int t;
+    cin>>t;
+    while(t--){
+        int n;
+        int m;
+        cin>>n>>m;
+        //only keep edges of least letter
+        //simultaneously advance everything with lowest
+        //keep track of last letter when entering, if node is greater cannot leave
+        vector<int>val(n,25);
+        vector<vector<pair<int,int>>>temp(n);
+        for(int i=0;i<m;i++){
+            int u;
+            int v;
+            char c;
+            cin>>u>>v>>c;
+            u--;
+            v--;
+            c-='a';
+            temp[u].push_back(make_pair(v,(int)c));
+            temp[v].push_back(make_pair(u,(int)c));
+            val[u]=min(val[u],(int)c);
+            val[v]=min(val[v],(int)c);
+        }
+        vector<vector<int>>adj(n);
+        for(int i=0;i<n;i++){
+            for(pair<int,int>edge:temp[i]){
+                if(edge.second==val[i])
+                    adj[i].push_back(edge.first);
+            }
+        }
+        vector<int>start={0};
+        vector<int>ans(n,-1);
+        solve(start,25,0,val,adj,ans);
+        for(int i=0;i<n;i++){
+            cout<<ans[i];
+            if(i!=n-1)
+                cout<<" ";
+        }
+        cout<<"\n";
+    }
+}
