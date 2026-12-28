@@ -1,0 +1,105 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+struct DSU{
+    int n;
+    vector<int>ans;
+    vector<int>parent;
+    vector<int>size;
+    vector<int>type;
+    DSU(int n):n(n){
+        ans.resize(3);
+        parent.resize(n);
+        size.resize(n,1);
+        type.resize(n,-1);
+        for(int i=0;i<n;i++){
+            parent[i]=i;
+        }
+    }
+    int find(int u){
+        if(u==parent[u])
+            return u;
+        return parent[u]=find(parent[u]);
+    }
+    void set(int u,int t){
+        u=find(u);
+        if(type[u]!=-1)
+            ans[type[u]]-=size[u];
+        type[u]=t;
+        if(type[u]!=-1)
+            ans[type[u]]+=size[u];
+    }
+    void merge(int u,int v){//u->v
+        u=find(u);
+        v=find(v);
+        if(u==v)
+            return;
+        int t=type[v];
+        if(type[v]!=-1)
+            ans[type[v]]+=size[u];
+        if(size[u]<size[v])
+            swap(u,v);
+        parent[v]=u;
+        size[u]+=size[v];
+        type[u]=t;
+    }
+};
+void dfs(int u,vector<bool>&visited,vector<int>&cur,vector<vector<int>>&rev,DSU&dsu){
+    visited[u]=true;
+    for(int v:rev[u]){
+        if(cur[v]!=-1||visited[v])
+            continue;
+        dsu.merge(u,v);
+        dfs(v,visited,cur,rev,dsu);
+    }
+}
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    cin>>n;
+    vector<int>array(n);
+    vector<vector<int>>rev(n);
+    for(int i=0;i<n;i++){
+        cin>>array[i];
+        array[i]--;
+        rev[array[i]].push_back(i);
+    }
+    int m;
+    cin>>m;
+    vector<int>cur(n,-1);
+    vector<pair<int,int>>query(m);
+    for(int i=0;i<m;i++){
+        int c;
+        char v;
+        cin>>c>>v;
+        int t;
+        if(v=='C')
+            t=0;
+        else if(v=='O')
+            t=1;
+        else
+            t=2;
+        query[i]=make_pair(c-1,cur[c-1]);
+        cur[c-1]=t;
+    }
+    DSU dsu(n);
+    vector<bool>visited(n);
+    for(int i=0;i<n;i++){
+        if(cur[i]==-1)
+            continue;
+        dfs(i,visited,cur,rev,dsu);
+        dsu.set(i,cur[i]);
+    }
+    vector<vector<int>>ans(m,vector<int>(3));
+    ans[m-1]=dsu.ans;
+    for(int i=m-1;i>=1;i--){
+        dsu.set(query[i].first,query[i].second);
+        if(query[i].second==-1)
+            dsu.merge(query[i].first,array[query[i].first]);
+        ans[i-1]=dsu.ans;
+    }
+    for(int i=0;i<m;i++){
+        cout<<ans[i][0]<<" "<<ans[i][1]<<" "<<ans[i][2]<<"\n";
+    }
+}
