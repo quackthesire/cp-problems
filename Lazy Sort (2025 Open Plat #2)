@@ -1,0 +1,57 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+const ll MOD=1000000007;
+ll modpow(ll base,ll exp){
+    ll res=1;
+    while(exp>0){
+        if(exp%2==1)
+            res=res*base%MOD;
+        base=base*base%MOD;
+        exp/=2;
+    }
+    return res;
+}
+vector<ll>inv(5000005);
+void solve(ll&val,ll dist,ll add,ll prev,ll mult){
+    if(add==0)
+        val=(val+modpow(2,dist)*prev*mult)%MOD;
+    if(add<=0)
+        return;
+    ll invtwo=inv[2];
+    ll cur=modpow(2,dist-1)*dist%MOD;
+    for(int j=0;j<min(dist,add);j++){
+        val=(val+cur*prev*mult)%MOD;
+        cur=cur*invtwo%MOD*(add-j-1)%MOD*inv[j+1]%MOD*(dist-j-1)%MOD*inv[j+2]%MOD;
+    }
+}
+int main(){
+    inv[1]=1;
+    for(int i=2;i<5000005;i++){
+        inv[i]=MOD-(MOD/i)*inv[MOD%i]%MOD;
+    }
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    int q;
+    cin>>n>>q;
+    pair<ll,ll>dp={1,0};
+    pair<ll,ll>prev;
+    cin>>prev.first>>prev.second;
+    for(int i=0;i<q-1;i++){
+        pair<ll,ll>cur;
+        cin>>cur.first>>cur.second;
+        pair<ll,ll>next;
+        ll dist=cur.first-prev.first-1;
+        solve(next.first,dist,cur.second-prev.second,dp.first,-1);
+        solve(next.first,dist,cur.second-prev.second-1,dp.second,-1);
+        solve(next.first,dist+1,cur.second-prev.second,dp.first,1);
+        solve(next.first,dist+1,cur.second-prev.second-1,dp.second,1);
+        solve(next.second,dist,cur.second-prev.second+1,dp.first,1);
+        solve(next.second,dist,cur.second-prev.second,dp.second,1);
+        next.first=(next.first+MOD)%MOD;
+        prev=cur;
+        dp=next;
+    }
+    cout<<(dp.first+dp.second)%MOD;
+}
