@@ -1,0 +1,133 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+void find(int u,int p,vector<int>&cycle,unordered_map<int,int>&parent,vector<bool>&visited,vector<vector<pair<int,int>>>&adj){
+    visited[u]=true;
+    for(pair<int,int>v:adj[u]){
+        if(v.second==p)
+            continue;
+        if(visited[v.first]){
+            if(cycle.size()==0){
+                int cur=u;
+                cycle.push_back(cur);
+                while(cur!=v.first){
+                    cur=parent[cur];
+                    cycle.push_back(cur);
+                }
+            }
+            continue;
+        }
+        parent[v.first]=u;
+        find(v.first,v.second,cycle,parent,visited,adj);
+    }
+}
+void dfs(int u,int p,int cur,unordered_map<int,int>&depth,unordered_map<int,int>&limit,set<int>&array,vector<vector<int>>&adj){
+    depth[u]=cur;
+    limit[u]=(array.find(u)==array.end()?INT_MAX/2:depth[u]);
+    for(int v:adj[u]){
+        if(v==p)
+            continue;
+        dfs(v,u,cur+1,depth,limit,array,adj);
+        limit[u]=min(limit[u],limit[v]);
+    }
+}
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    int f;
+    cin>>n>>f;
+    set<int>array;
+    vector<int>next(n);
+    vector<vector<pair<int,int>>>adj(n);
+    vector<vector<int>>rev(n);
+    for(int i=0;i<n;i++){
+        cin>>next[i];
+        next[i]--;
+        adj[i].push_back(make_pair(next[i],i));
+        adj[next[i]].push_back(make_pair(i,i));
+        rev[next[i]].push_back(i);
+    }
+    for(int i=0;i<f;i++){
+        int pos;
+        cin>>pos;
+        pos--;
+        array.insert(pos);
+    }
+    vector<int>ans(n);
+    vector<bool>visited(n);
+    for(int i=0;i<n;i++){
+        if(visited[i])
+            continue;
+        vector<int>cycle;
+        unordered_map<int,int>parent;
+        find(i,-1,cycle,parent,visited,adj);
+        if(next[cycle[0]]!=cycle[1])
+            reverse(cycle.begin(),cycle.end());
+        int k=cycle.size();
+        vector<bool>fill(k);
+        unordered_map<int,unordered_map<int,int>>limit;
+        unordered_map<int,unordered_map<int,int>>depth;
+        for(int j=0;j<k;j++){
+            dfs(cycle[j],(j==0?cycle[k-1]:cycle[j-1]),0,depth[cycle[j]],limit[cycle[j]],array,rev);
+            for(auto&[node,val]:depth[cycle[j]]){
+                if(array.find(node)==array.end())
+                    continue;
+                fill[(j+k-val%k)%k]=true;
+            }
+        }
+        vector<int>free;
+        for(int j=0;j<k;j++){
+            if(!fill[j])
+                free.push_back(j);
+        }
+        vector<int>best(2*k,INT_MAX/2);
+        for(int j=0;j<2*k;j++){
+            best[j]=limit[cycle[j%k]][cycle[j%k]];
+        }
+        for(int j=1;j<2*k;j++){
+            best[j]=min(best[j],best[j-1]+1);
+        }
+        for(int j=0;j<k;j++){
+            for(auto&[node,val]:depth[cycle[j]]){
+                int maxval=limit[cycle[j]][node]-1;
+                if(val==0)
+                    maxval=best[j+k]-1;
+                if(maxval==INT_MAX/2-1){
+                    ans[node]=-2;
+                    continue;
+                }
+                if(maxval==val-1||free.size()==0){
+                    ans[node]=-1;
+                    continue;
+                }
+                int l=(j+k-maxval%k)%k;
+                int r=(j+k-val%k)%k;
+                if(r>=l){
+                    auto it=lower_bound(free.begin(),free.end(),l);
+                    if((it==free.end()||*it>r)&&maxval-val<k){
+                        ans[node]=-1;
+                        continue;
+                    }
+                    if(it==free.end())
+                        it=free.begin();
+                    ans[node]=r-*it+((maxval-val-(r-*it))/k)*k;
+                }
+                else{
+                    auto it=lower_bound(free.begin(),free.end(),l);
+                    if(it==free.end()){
+                        it=free.begin();
+                        if(*it>r&&maxval-val<k){
+                            ans[node]=-1;
+                            continue;
+                        }
+                    }
+                    ans[node]=(r-*it+k)%k+((maxval-val-(r-*it+k)%k)/k)*k;
+                }
+            }
+        }
+    }
+    for(int i=0;i<n;i++){
+        cout<<ans[i]<<"\n";
+    }
+}
