@@ -1,0 +1,106 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+const ll MOD=1000000007;
+ll modpow(ll base,ll exp){
+    if(exp<0)
+        return 0;
+    ll res=1;
+    while(exp>0){
+        if(exp%2==1)
+            res=res*base%MOD;
+        base=base*base%MOD;
+        exp/=2;
+    }
+    return res;
+}
+ll solve(ll x1,ll y1,ll x2,ll y2){
+    ll val=(y2-y1)/(x2-x1);
+    ll extra=(y2-y1)%(x2-x1);
+    return (modpow(3,val-1)*(x2-x1-extra)+modpow(3,val)*extra)%MOD;
+}
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    cin>>n;
+    ll sum=0;
+    map<ll,pair<ll,ll>>array;
+    array[0]=make_pair(0,0);
+    for(int i=0;i<n;i++){
+        ll x;
+        ll y;
+        cin>>x>>y;
+        auto itr=array.lower_bound(x);
+        auto itl=itr;
+        itl--;
+        if(itr!=array.end()){
+            pair<ll,ll>slope=make_pair((itr->first)-(itl->first),(itr->second).first-(itl->second).first);
+            ll dx=x-itl->first;
+            ll dy=y-(itl->second).first;
+            if(dx*slope.second>=dy*slope.first){
+                cout<<sum<<"\n";
+                continue;
+            }
+        }
+        if(itr==array.end()&&y<=(itl->second).first){
+            cout<<sum<<"\n";
+            continue;
+        }
+        if(itr!=array.end()&&itr->first==x){
+            (itr->second).first=y;
+            itr++;
+        }
+        else
+            array[x]=make_pair(y,0);
+        while(itl!=array.begin()){
+            auto cur=itl;
+            cur--;
+            pair<ll,ll>slope1=make_pair((itl->first)-(cur->first),(itl->second).first-(cur->second).first);
+            pair<ll,ll>slope2=make_pair(x-(itl->first),y-(itl->second).first);
+            if(slope1.second*slope2.first>=slope1.first*slope2.second)
+                break;
+            sum=(sum-(itl->second).second)%MOD;
+            sum=(sum+MOD)%MOD;
+            array.erase(itl);
+            itl=cur;
+        }
+        ll val=solve(itl->first,(itl->second).first,x,y);
+        sum=(sum+val-(itl->second).second)%MOD;
+        sum=(sum+MOD)%MOD;
+        (itl->second).second=val;
+        if(itr!=array.end()){
+            while(itr!=array.end()){
+                auto cur=itr;
+                cur++;
+                if(cur==array.end())
+                    break;
+                pair<ll,ll>slope1=make_pair((itr->first)-x,(itr->second).first-y);
+                pair<ll,ll>slope2=make_pair((cur->first)-(itr->first),(cur->second).first-(itr->second).first);
+                if(slope1.second*slope2.first>=slope1.first*slope2.second)
+                    break;
+                sum=(sum-(itr->second).second)%MOD;
+                sum=(sum+MOD)%MOD;
+                array.erase(itr);
+                itr=cur;
+            }
+            if((itr->second).first<=y){
+                while(itr!=array.end()){
+                    sum=(sum-(itr->second).second)%MOD;
+                    sum=(sum+MOD)%MOD;
+                    itr=array.erase(itr);
+                }
+                sum=(sum-array[x].second)%MOD;
+                sum=(sum+MOD)%MOD;
+                array[x].second=0;
+            }
+            else{
+                val=solve(x,y,itr->first,(itr->second).first);
+                sum=(sum+val-array[x].second)%MOD;
+                sum=(sum+MOD)%MOD;
+                array[x].second=val;
+            }
+        }
+        cout<<sum<<"\n";
+    }
+}
