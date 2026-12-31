@@ -1,0 +1,131 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+struct Segtree{
+    int n;
+    vector<ll>tree;
+    Segtree(vector<ll>&array){
+        n=array.size();
+        tree.resize(4*n);
+        build(1,0,n-1,array);
+    }
+    void build(int node,int l,int r,vector<ll>&array){
+        if(l==r){
+            tree[node]=array[l];
+            return;
+        }
+        int m=(l+r)/2;
+        build(node*2,l,m,array);
+        build(node*2+1,m+1,r,array);
+        tree[node]=max(tree[node*2],tree[node*2+1]);
+    }
+    int maxl(int i,ll val){
+        return maxl(1,0,n-1,i,val);
+    }
+    int maxl(int node,int l,int r,int i,ll val){
+        if(i<=l||tree[node]<=val)
+            return -1;
+        if(l==r)
+            return l;
+        int m=(l+r)/2;
+        int right=maxl(node*2+1,m+1,r,i,val);
+        if(right==-1)
+            return maxl(node*2,l,m,i,val);
+        return right;
+    }
+    int maxr(int i,ll val){
+        return maxr(1,0,n-1,i,val);
+    }
+    int maxr(int node,int l,int r,int i,ll val){
+        if(r<=i||tree[node]<val)
+            return n;
+        if(l==r)
+            return l;
+        int m=(l+r)/2;
+        int left=maxr(node*2,l,m,i,val);
+        if(left==n)
+            return maxr(node*2+1,m+1,r,i,val);
+        return left;
+    }
+};
+ll count(int l1,int r1,int l2,int r2,vector<int>lose,bool odd){
+    int forced=l2-r1-1;
+    int d1=r1-l1+1;
+    int d2=r2-l2+1;
+    int e1=d1/2;
+    int o1=(d1+1)/2;
+    int e2=d2/2;
+    int o2=(d2+1)/2;
+    ll tot=0;
+    if(odd^(abs(forced)%2))
+        tot=(ll)o1*e2+(ll)o2*e1;
+    else
+        tot=(ll)o1*o2+(ll)e1*e2;
+    //cout<<l1<<" "<<r1<<" "<<l2<<" "<<r2<<" "<<tot<<"\n";
+    for(int i:lose){
+        tot-=max(0,min(d1,i-forced-1)-max(1,i-forced-d2)+1);
+    }
+    return tot;
+}
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    cin>>n;
+    vector<ll>array(n);
+    for(int i=0;i<n;i++){
+        cin>>array[i];
+    }
+    ll sum=0;//3,4,6 separately
+    Segtree segtree(array);
+    for(int i=0;i<n;i++){
+        int l=segtree.maxl(i,array[i]);
+        int r=segtree.maxr(i,array[i]);
+        sum+=(count(l+1,i,i,r-1,{3},true))*array[i];
+        if(l!=-1){
+            int ll=segtree.maxl(l,array[i]);
+            sum+=count(ll+1,l,i,r-1,{4,6},false)*array[i];
+        }
+        if(r!=n){
+            int rr=segtree.maxr(r,array[i]);
+            sum+=count(l+1,i,r,rr-1,{4,6},false)*array[i];
+        }
+    }
+    for(int i=0;i<n-2;i++){
+        vector<ll>temp={array[i],array[i+1],array[i+2]};
+        vector<ll>vals=temp;
+        sort(vals.begin(),vals.end());
+        if(vals[2]==temp[1])
+            sum+=vals[1];
+        else
+            sum+=vals[2];
+    }
+    for(int i=0;i<n-3;i++){
+        vector<ll>temp={array[i],array[i+1],array[i+2],array[i+3]};
+        vector<ll>vals=temp;
+        sort(vals.begin(),vals.end());
+        vector<bool>check;
+        for(int j=0;j<4;j++){
+            check.push_back(temp[j]==vals[2]||temp[j]==vals[3]);
+        }
+        if((check[0]&&check[1])||(check[0]&&check[3])||(check[2]&&check[3]))
+            sum+=vals[2];
+        else
+            sum+=vals[1];
+    }
+    for(int i=0;i<n-5;i++){
+        vector<ll>temp={array[i],array[i+1],array[i+2],array[i+3],array[i+4],array[i+5]};
+        vector<ll>vals=temp;
+        sort(vals.begin(),vals.end());
+        //13, 24, 14
+        vector<bool>check;
+        for(int j=0;j<6;j++){
+            check.push_back(temp[j]==vals[4]||temp[j]==vals[5]);
+        }
+        if((check[1]&&check[3])||(check[2]&&check[4])||(check[1]&&check[4]))
+            sum+=vals[3];
+        else
+            sum+=vals[4];
+    }
+    cout<<sum;
+}
