@@ -1,0 +1,131 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+struct Comp{
+    bool operator()(const pair<ll,ll>&a,const pair<ll,ll>&b){
+        return a.first+a.second>b.first+b.second;
+    }
+};
+struct Segtree{
+    struct Node{
+        ll val;
+        ll count;
+        int l;
+        int r;
+        Node(ll val,ll count,int l,int r):val(val),count(count),l(l),r(r){}
+    };
+    int n;
+    vector<Node>tree;
+    vector<int>root;
+    vector<ll>order;
+    Segtree(int n,vector<ll>&order):n(n),order(order){
+        tree.push_back(Node(0,0,0,0));
+        root.push_back(0);
+    }
+    void update(int i){
+        int cur=root[root.size()-1];
+        root.push_back(update(cur,0,n-1,i));
+    }
+    int update(int node,int l,int r,int i){
+        int size=tree.size();
+        tree.push_back(tree[node]);
+        if(l==r){
+            tree[size].val+=order[i];
+            tree[size].count++;
+            return size;
+        }
+        int m=(l+r)/2;
+        if(i<=m)
+            tree[size].l=update(tree[node].l,l,m,i);
+        else
+            tree[size].r=update(tree[node].r,m+1,r,i);
+        tree[size].val=tree[tree[size].l].val+tree[tree[size].r].val;
+        tree[size].count=tree[tree[size].l].count+tree[tree[size].r].count;
+        return size;
+    }
+    ll query(int k,int t){
+        if(k>t)
+            return LLONG_MAX;
+        int i=query(root[t],0,n-1,k);
+        pair<ll,ll>val=queryval(root[t],0,n-1,0,i);
+        return val.first-(val.second-k)*order[i];
+    }
+    int query(int node,int l,int r,int k){
+        if(tree[node].count<k)
+            return -1;
+        if(l==r)
+            return l;
+        int m=(l+r)/2;
+        int left=query(tree[node].l,l,m,k);
+        if(left==-1)
+            return query(tree[node].r,m+1,r,k-tree[tree[node].l].count);
+        return left;
+    }
+    pair<ll,ll>queryval(int node,int l,int r,int ql,int qr){
+        if(qr<l||r<ql)
+            return make_pair(0,0);
+        if(ql<=l&&r<=qr)
+            return make_pair(tree[node].val,tree[node].count);
+        int m=(l+r)/2;
+        pair<ll,ll>left=queryval(tree[node].l,l,m,ql,qr);
+        pair<ll,ll>right=queryval(tree[node].r,m+1,r,ql,qr);
+        return make_pair(left.first+right.first,left.second+right.second);
+    }
+};
+void solve(int kl,int kr,int tl,int tr,vector<ll>&val,vector<ll>&ans,Segtree&segtree){
+    if(kl>kr)
+        return;
+    int m=(kl+kr)/2;
+    pair<int,ll>best=make_pair(0,LLONG_MIN);
+    for(int i=tl;i<=tr;i++){
+        ll cur=segtree.query(m,i);
+        if(cur==LLONG_MAX)
+            continue;
+        if(val[i]-cur>best.second)
+            best=make_pair(i,val[i]-cur);
+    }
+    ans[m]=best.second;
+    solve(kl,m-1,tl,best.first,val,ans,segtree);
+    solve(m+1,kr,best.first,tr,val,ans,segtree);
+}
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int n;
+    int q;
+    cin>>n>>q;
+    vector<pair<ll,ll>>array(n);
+    for(int i=0;i<n;i++){
+        cin>>array[i].first>>array[i].second;
+    }
+    sort(array.begin(),array.end(),Comp());
+    vector<ll>val(n);
+    val[n-1]=(-array[n-1].second);
+    for(int i=n-2;i>=0;i--){
+        val[i]=val[i+1]+array[i+1].first+array[i+1].second-array[i].second;
+    }
+    set<ll>all;
+    for(int i=0;i<n;i++){
+        all.insert(array[i].second);
+    }
+    vector<ll>order(all.begin(),all.end());
+    unordered_map<ll,int>rev;
+    for(int i=0;i<order.size();i++){
+        rev[order[i]]=i;
+    }
+    Segtree segtree((int)order.size(),order);
+    for(int i=0;i<n;i++){
+        segtree.update(rev[array[i].second]);
+    }
+    vector<ll>ans(n);
+    solve(0,n-1,0,n-1,val,ans,segtree);
+    for(int i=0;i<q;i++){
+        int cur;
+        cin>>cur;
+        cur--;
+        if(cur==-1)
+            cout<<val[0]+array[0].first+array[0].second<<"\n";
+        else
+            cout<<ans[cur]<<"\n";
+    }
+}
