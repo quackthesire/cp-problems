@@ -1,0 +1,66 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+const ll MOD=998244353;
+ll modpow(ll base,ll exp){
+    ll res=1;
+    while(exp>0){
+        if(exp%2==1)
+            res=res*base%MOD;
+        base=base*base%MOD;
+        exp/=2;
+    }
+    return res;
+}
+ll modinv(ll val){
+    return modpow(val,MOD-2);
+}
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int id;
+    int t;
+    cin>>id>>t;
+    while(t--){
+        int n;
+        cin>>n;
+        ll sum=0;
+        vector<ll>array(n);
+        for(int i=0;i<n;i++){
+            cin>>array[i];
+            sum+=array[i];
+        }
+        vector<ll>inv(sum+3);
+        for(int i=1;i<=sum+2;i++){
+            inv[i]=modinv(i);
+        }
+        //dp[i]=steps to go through i extra times
+        //p[i][j]=prob of j failures with through i extra times
+        vector<ll>dp(sum+1);
+        for(int i=0;i<n;i++){
+            vector<vector<ll>>p(sum+1,vector<ll>(sum+1));
+            vector<ll>next(sum+1);
+            for(int j=0;j<=array[i];j++){
+                p[0][j]=inv[array[i]+1];
+            }
+            for(int j=1;j<=sum;j++){
+                //p[j-1][k]->equal distribute p[j][k]...p[j][array[i]+j]
+                ll cur=p[j-1][0]*inv[array[i]+j+1]%MOD;
+                p[j][0]=cur;
+                for(int k=1;k<=min(array[i]+j,sum);k++){
+                    cur=(cur+p[j-1][k]*inv[array[i]+j-k+1])%MOD;
+                    p[j][k]=cur;
+                }
+            }
+            for(int j=0;j<=sum;j++){
+                next[j]=j+1;
+                for(int k=0;k<=min(array[i]+j,sum);k++){
+                    next[j]=(next[j]+p[j][k]*(dp[k]+k))%MOD;
+                }
+            }
+            dp=next;
+            cout<<dp[0]<<" ";
+        }
+        cout<<"\n";
+    }
+}
