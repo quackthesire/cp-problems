@@ -1,0 +1,51 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int id;
+    int t;
+    cin>>id>>t;
+    while(t--){
+        int n;
+        cin>>n;
+        vector<int>array(n);
+        vector<int>rev(n);
+        for(int i=0;i<n;i++){
+            cin>>array[i];
+            array[i]--;
+            rev[array[i]]=i;
+        }
+        vector<vector<int>>ans(n,vector<int>(n,-1));
+        for(int j=0;j<n;j++){
+            for(int i=rev[j];i<n;i++){
+                ans[i][j]=rev[j];
+            }
+        }
+        for(int i=0;i<n;i++){
+            vector<int>prev(n,-1);
+            vector<int>next(n,-1);
+            for(int j=0;j<n;j++){
+                if(j!=0)
+                    prev[j]=prev[j-1];
+                if(ans[i][j]!=-1)
+                    prev[j]=ans[i][j];
+            }
+            for(int j=n-1;j>=0;j--){
+                if(j!=n-1)
+                    next[j]=next[j+1];
+                if(ans[i][j]!=-1)
+                    next[j]=ans[i][j];
+            }
+            for(int j=0;j<n;j++){
+                if(prev[j]==-1)
+                    ans[i][j]=next[j];
+                else
+                    ans[i][j]=prev[j];
+                cout<<(ans[i][j]+1)<<" ";
+            }
+            cout<<"\n";
+        }
+    }
+}
