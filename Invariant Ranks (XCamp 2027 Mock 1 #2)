@@ -1,0 +1,119 @@
+#include <bits/stdc++.h>
+using namespace std;
+using ll=long long;
+struct Segtree{
+    int n;
+    vector<int>tree;
+    Segtree(int n):n(n){
+        tree.resize(4*n);
+    }
+    int query(int i){
+        if(i>=n)
+            return 0;
+        return query(1,0,n-1,i,n-1);
+    }
+    int query(int node,int l,int r,int ql,int qr){
+        if(qr<l||r<ql)
+            return 0;
+        if(ql<=l&&r<=qr)
+            return tree[node];
+        int m=(l+r)/2;
+        int left=query(node*2,l,m,ql,qr);
+        int right=query(node*2+1,m+1,r,ql,qr);
+        return left+right;
+    }
+    void update(int i,int val){
+        update(1,0,n-1,i,val);
+    }
+    void update(int node,int l,int r,int i,int val){
+        if(l==r){
+            tree[node]+=val;
+            return;
+        }
+        int m=(l+r)/2;
+        if(i<=m)
+            update(node*2,l,m,i,val);
+        else
+            update(node*2+1,m+1,r,i,val);
+        tree[node]=tree[node*2]+tree[node*2+1];
+    }
+};
+int main(){
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int id;
+    int n;
+    int m;
+    int q;
+    cin>>id>>n>>m>>q;
+    vector<vector<int>>array(n,vector<int>(m));
+    for(int i=0;i<n;i++){
+        ll cur;
+        cin>>cur;
+        for(int j=0;j<m;j++){
+            if((cur&(1LL<<j))!=0)
+                array[i][j]=1;
+        }
+    }
+    vector<pair<int,int>>vals(n,make_pair(-1,n));
+    for(int i=0;i<n;i++){
+        for(int j=i-1;j>=0;j--){
+            pair<bool,bool>work;
+            for(int k=0;k<m;k++){
+                if(array[i][k]==0&&array[j][k]==1)
+                    work.first=true;
+                if(array[i][k]==1&&array[j][k]==0)
+                    work.second=true;
+            }
+            if(work.first&&work.second){
+                vals[i].first=j;
+                break;
+            }
+        }
+        for(int j=i+1;j<n;j++){
+            pair<bool,bool>work;
+            for(int k=0;k<m;k++){
+                if(array[i][k]==0&&array[j][k]==1)
+                    work.first=true;
+                if(array[i][k]==1&&array[j][k]==0)
+                    work.second=true;
+            }
+            if(work.first&&work.second){
+                vals[i].second=j;
+                break;
+            }
+        }
+    }
+    vector<int>right(n);
+    vector<vector<pair<int,int>>>add(n);
+    for(int i=0;i<n;i++){
+        int l=vals[i].first+1;
+        int r=vals[i].second-1;
+        right[i]=r;
+        add[l].push_back(make_pair(i,r));
+    }
+    vector<vector<pair<int,int>>>query(n);
+    for(int i=0;i<q;i++){
+        int l;
+        int r;
+        cin>>l>>r;
+        query[l-1].push_back(make_pair(r-1,i));
+    }
+    vector<int>ans(q);
+    Segtree segtree(n);
+    Segtree extra(n);
+    for(int i=0;i<n;i++){
+        for(pair<int,int>j:add[i]){
+            segtree.update(j.second,1);
+            extra.update(j.first,1);
+        }
+        for(pair<int,int>j:query[i]){
+            ans[j.second]=segtree.query(j.first)-extra.query(j.first+1);
+        }
+        segtree.update(right[i],-1);
+        extra.update(i,-1);
+    }
+    for(int i=0;i<q;i++){
+        cout<<ans[i]<<"\n";
+    }
+}
